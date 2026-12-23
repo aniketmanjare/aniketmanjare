@@ -3,12 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Vendor-neutral preliminary data center calculators for power, PUE, altitude-adjusted cooling, rack density, UPS batteries, and generator sizing.">
+  <meta name="description" content="Free lithium-ion UPS battery calculator for data centers. Estimate backup kWh, DC amps, amp-hours, VRLA temperature correction, and generator capacity.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="DC Sizing Bench — Data Center Calculators">
-  <meta property="og:description" content="Vendor-neutral data center engineering calculators for power, cooling, rack density, UPS, and generators.">
+  <meta property="og:title" content="Lithium-Ion Battery Sizing Calculator | DC Sizing Bench">
+  <meta property="og:description" content="Estimate data center UPS battery kWh, DC amps, amp-hours, runtime, and generator sizing with a free vendor-neutral calculator.">
+  <meta property="og:url" content="https://aniketmanjare.github.io/aniketmanjare/">
+  <link rel="canonical" href="https://aniketmanjare.github.io/aniketmanjare/">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "DC Sizing Bench — Lithium-Ion UPS Battery Sizing Calculator",
+      "url": "https://aniketmanjare.github.io/aniketmanjare/",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "A free, vendor-neutral preliminary calculator for data center lithium-ion and lead-acid UPS battery capacity, energy, runtime, DC current, and generator sizing."
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I estimate lithium-ion UPS battery capacity?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Estimate DC load as IT load divided by UPS efficiency, multiply by required runtime in hours and the selected aging factor, then divide by the assumed usable depth of discharge. Confirm the result against the battery manufacturer's discharge curves, cell configuration, BMS limits, and design temperature."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this lithium battery calculator replace manufacturer sizing data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is a preliminary energy and DC current screening estimate, not cell-by-cell sizing. Final UPS battery selection must use manufacturer discharge data and project-specific duty-cycle calculations."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the temperature correction apply to lithium-ion batteries?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The selectable temperature correction is applied only to the lead-acid screening calculation. Lithium-ion battery temperature performance must be confirmed from the manufacturer's data and battery management system limits."
+          }
+        }
+      ]
+    }
+  </script>
   <meta name="theme-color" content="#f7f8fa">
-  <title>DC Sizing Bench — Vendor-Neutral Data Center Calculators</title>
+  <title>Lithium-Ion Battery Sizing Calculator | DC Sizing Bench</title>
   <script>
     try {
       if (localStorage.getItem("boardui:theme") === "dark") document.documentElement.classList.add("dark");
@@ -134,6 +180,13 @@
     .swatch-row{display:flex;gap:8px}
     .swatch-row button{flex:1}
     .switch-row{display:flex;align-items:center;justify-content:space-between}
+    .seo-intro{margin:0 0 16px}
+    .seo-intro p{margin:8px 0;color:var(--secondary);font-size:13px}
+    .faq{margin-top:16px}
+    .faq details{border-top:1px solid var(--border);padding:10px 0}
+    .faq details:first-of-type{margin-top:8px}
+    .faq summary{font-size:13px;font-weight:600;cursor:pointer}
+    .faq p{margin:7px 0 0;color:var(--secondary);font-size:12.5px}
     footer{margin-top:28px;padding-top:15px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
     .toast{position:fixed;bottom:18px;right:18px;padding:9px 14px;border-radius:8px;background:var(--text);color:var(--surface);font-size:12px;opacity:0;transform:translateY(5px);pointer-events:none;transition:.15s;z-index:10}
     .toast.show{opacity:1;transform:none}
@@ -164,6 +217,7 @@
         <div class="actions">
           <button class="btn" id="configure" aria-label="Open configuration">⚙ <span class="hide-sm">Configure</span></button>
           <button class="btn" id="copy"><span class="hide-sm">Copy</span> ⧉</button>
+          <button class="btn" id="report" title="Print or save a calculation report as PDF">PDF Report</button>
           <button class="btn" id="csv"><span class="hide-sm">Export CSV</span> ⇩</button>
           <button class="btn" id="theme" aria-label="Toggle color theme">◐</button>
         </div>
@@ -261,7 +315,20 @@
           <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Node &amp; Rack Power</strong><code>Node kW = (GPUs × TDP / 1000) + OH</code><code>Rack kW = Node kW × Nodes/Rack</code></div><div><strong>Cluster Envelope</strong><code>IT MW = Rack kW × Racks / 1000</code><code>Facility MW = IT MW × PUE</code></div><div><strong>Cooling Tier Thresholds</strong><code>≤20: Air | 20–40: RDHx</code><code>40–100: DTC | &gt;100: Rack Liquid</code></div></div></details>
         </section>
         <section class="panel" id="panel-ups">
-          <div class="page-header"><div><h1>UPS &amp; Generator Backup</h1><p class="desc">N / N+1 / 2N topology, temperature-adjusted battery screening, and generator duty classification.</p></div><span class="chip" id="upsChip">N+1 · DCP</span></div>
+          <div class="page-header"><div><h1>UPS &amp; Generator Backup</h1><p class="desc">Lithium-ion UPS battery sizing, N / N+1 / 2N topology, lead-acid temperature correction, and generator duty classification.</p></div><span class="chip" id="upsChip">N+1 · DCP</span></div>
+          <article class="card seo-intro">
+            <div class="card-body">
+              <h2>Lithium-Ion UPS Battery Sizing Calculator</h2>
+              <p>Estimate backup battery capacity for data center UPS systems: required battery energy in kWh, DC discharge current in amps, amp-hours at the selected DC bus voltage, and runtime from your critical IT load. Choose lithium-ion or VRLA lead-acid to compare preliminary usable-capacity assumptions.</p>
+              <p>This lithium battery calculator is vendor-neutral and intended for early design screening. It does not replace battery cell sizing, a manufacturer discharge curve, BMS limits, or a project-specific duty-cycle calculation.</p>
+              <div class="faq" aria-label="Lithium-ion battery sizing questions">
+                <h2>UPS Battery Sizing FAQs</h2>
+                <details><summary>How is estimated lithium-ion UPS battery capacity calculated?</summary><p>Estimated DC load is IT load divided by UPS efficiency. The energy estimate multiplies DC load by runtime and the selected aging allowance, then divides by assumed usable depth of discharge. Validate against manufacturer discharge data and the required duty cycle.</p></details>
+                <details><summary>Does the battery temperature correction apply to lithium-ion?</summary><p>No. The selectable IEEE 485 temperature factor is used only for the lead-acid screening estimate. Lithium-ion thermal limits and derating depend on the battery manufacturer and BMS.</p></details>
+                <details><summary>Can I use the result to order a UPS battery bank?</summary><p>No. The result is a preliminary energy and DC-current estimate, not cell-by-cell sizing. Confirm battery strings, discharge power, voltage window, aging, temperature, and recharge requirements with the UPS and battery manufacturers and the project engineer.</p></details>
+              </div>
+            </div>
+          </article>
           <div class="stats">
             <div class="stat"><div class="stat-label">Installed UPS</div><div class="stat-value" id="uTotal">—</div><div class="stat-sub" id="uModules">—</div></div>
             <div class="stat"><div class="stat-label">Battery Energy</div><div class="stat-value" id="uBattery">—</div><div class="stat-sub" id="uAh">—</div></div>
@@ -277,7 +344,7 @@
               <div class="field"><label for="baseN">Base Modules (N)</label><input id="baseN" type="number" min="1" max="20" value="4"></div>
               <div class="field"><label for="runtime">Battery Runtime (min)</label><input id="runtime" type="number" min="1" max="240" value="10"></div>
               <div class="field"><label for="dod">Battery Chemistry (DoD)</label><select id="dod"><option value="vrla">VRLA Lead-Acid (80% DoD)</option><option value="liion">Lithium-Ion (90% DoD)</option></select></div>
-              <div class="field"><label for="batteryTemp">Battery Temperature (IEEE 485 TCF)</label><select id="batteryTemp"><option value=".96">30°C (0.96)</option><option value="1" selected>25°C (1.00)</option><option value="1.04">20°C (1.04)</option><option value="1.11">15°C (1.11)</option><option value="1.19">10°C (1.19)</option><option value="1.30">5°C (1.30)</option></select></div>
+              <div class="field"><label for="batteryTemp">Lead-Acid Temperature Factor</label><select id="batteryTemp"><option value=".96">30°C (0.96)</option><option value="1" selected>25°C (1.00)</option><option value="1.04">20°C (1.04)</option><option value="1.11">15°C (1.11)</option><option value="1.19">10°C (1.19)</option><option value="1.30">5°C (1.30)</option></select></div>
               <div class="field"><label for="dcVolt">DC Bus Voltage (V)</label><input id="dcVolt" type="number" min="24" max="800" step="12" value="480"></div>
               <div class="field"><label for="genDuty">Generator Duty Class</label><select id="genDuty"><option value="DCP" selected>DCP — Data Center Power</option><option value="ESP">ESP — Emergency Standby</option><option value="PRP">PRP — Prime Power</option></select></div>
               <div class="field"><label for="genPue">Site PUE (Gen Load)</label><input id="genPue" type="number" min="1" max="3" step=".05" value="1.35"></div>
@@ -525,7 +592,8 @@
         $("upsNote").innerHTML=`<strong>${dutyText}</strong> is a duty-class label, not a generator derating calculation. ${batteryText} Confirm the battery duty cycle and genset rating with OEM data.`;
         setRows("upsRows",[
           ["Critical IT Load",fmt0(it),"kW"],["Critical Apparent Load",fmt0(crit),"kVA"],["UPS Module Layout",layout,topo],
-          ["Installed UPS Capacity",fmt0(installed),"kVA"],["Normal Utilization",fmt(loadPct),"%"],["Battery DC Load",fmt0(dcKw),"kW"],
+          ["Installed UPS Capacity",fmt0(installed),"kVA"],["Normal Utilization",fmt(loadPct),"%"],["Battery Chemistry",chemistry==="liion"?"Lithium-ion · assumed 90% usable DoD":"VRLA lead-acid · assumed 80% usable DoD",""],
+          ["Battery DC Load",fmt0(dcKw),"kW"],
           ["Battery Discharge Current",fmt0(dcA),"A DC"],["Temperature Correction / Aging",`${tcf.toFixed(2)}× / 1.25×`,"factor"],["Battery Bank Energy",fmt(battKwh),"kWh"],
           ["Battery Amp-Hours",fmt0(ah),"Ah"],["Recommended Generator",`${fmt0(genKva)} (${fmt0(genKw)} kW)`,"kVA"],
           ["Generator Duty Class",duty,"ISO 8528-1"],["Est. Diesel Consumption",`${fmt0(burn)} (${fmt0(burn/3.78541)} gal)`,"L/hr"],["Tank Autonomy",fmt(autonomy),"hrs"]
@@ -572,6 +640,89 @@
       function notify(message){
         const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);
         toastTimer=setTimeout(()=>el.classList.remove("show"),1800);
+      }
+      const reportMethods={
+        power:{
+          heading:"Power, efficiency & sustainability",
+          formulas:["Facility power (kW) = IT power × design PUE","DCiE (%) = 100 / PUE","Apparent power (kVA) = facility kW / power factor","Three-phase current (A) = kVA × 1,000 / (√3 × line voltage)","Annual facility energy (kWh) = facility kW × load factor × 8,760","CUE estimate = PUE × grid carbon intensity; WUE estimate = IT energy × entered water intensity"],
+          references:["ISO/IEC 30134-2 — Power Usage Effectiveness (PUE)","ISO/IEC 30134-8 — Carbon Usage Effectiveness (CUE)","ISO/IEC 30134-9 — Water Usage Effectiveness (WUE)"],
+          limits:"Design estimates are not operational KPI measurements. Operational reporting requires defined boundaries, measurement points, and reporting-period data."
+        },
+        cooling:{
+          heading:"Thermal load, airflow & liquid flow",
+          formulas:["Total heat (kW) = IT heat × (1 + additional heat fraction)","Sea-level sensible airflow (CFM) = 3,412.14 × air-side kW / (1.08 × ΔT in °F)","ICAO density ratio = (1 − 2.25577 × 10⁻⁵ × elevation in m)^4.25588","Site airflow = sea-level airflow / density ratio","Liquid flow (L/min) = liquid-side kW × 60 / (fluid ρ·cp × coolant ΔT in °C)"],
+          references:["ASHRAE Handbook — Fundamentals, sensible heat relationships","ASHRAE Technical Committee 9.9 — data-center thermal guidance","ICAO Standard Atmosphere — standard-atmosphere density model","NIST SP 811 — SI and customary unit conversions"],
+          limits:"Airflow uses a standard-atmosphere density adjustment and sensible-heat approximation. Humidity, latent loads, fan curves, system pressure drop, and manufacturer fluid-property curves are not modeled."
+        },
+        "ai-rack":{
+          heading:"Rack density & cluster envelope",
+          formulas:["Node power (kW) = compute units × unit TDP / 1,000 + node overhead","Rack power (kW/rack) = node power × nodes per rack","Cluster IT power (kW) = rack power × rack count","Facility power (kW) = cluster IT power × design PUE","Annual energy at nameplate (kWh) = facility power × 8,760"],
+          references:["ISO/IEC 30134-2 — PUE terminology and KPI boundary concepts","ASHRAE Technical Committee 9.9 — data-center thermal guidance"],
+          limits:"Rack cooling architecture bands are preliminary heuristics, not mandatory standard thresholds. Confirm equipment nameplate, facility distribution, room conditions, structural loads, and OEM liquid-cooling requirements."
+        },
+        ups:{
+          heading:"UPS, battery & generator screening",
+          formulas:["Critical apparent load (kVA) = IT load / UPS output power factor","N+1 installed capacity = (N + 1) × (critical kVA / N); 2N = 2 × critical kVA","Battery DC load (kW) = IT load / UPS efficiency","Estimated battery energy (kWh) = DC load × runtime (h) × aging factor × temperature factor / assumed usable DoD","Estimated DC amp-hours (Ah) = battery energy (kWh) × 1,000 / DC bus voltage","Generator estimate (kVA) = IT load × site PUE × (1 + sizing margin) / generator power factor"],
+          references:["IEC 62040-3:2021 — UPS performance and test requirements","ISO/IEC 22237-3:2021 — data-center power distribution concepts","IEEE Std 485 — lead-acid stationary battery sizing practices (screening reference only)","ISO 8528-1:2018 — reciprocating-engine generator-set application, ratings, and performance"],
+          limits:"Battery capacity is an energy screening estimate, not cell-by-cell sizing or a discharge-curve calculation. The temperature factor is applied only to the lead-acid estimate; lithium-ion requires manufacturer/BMS limits. Generator duty class is a label, not a site-derating or transient study. Fuel use is indicative."
+        }
+      };
+      function escapeHtml(value){
+        return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+      }
+      function buildReport(){
+        const method=reportMethods[active];
+        if(!method){notify("Select a calculator before creating a report");return}
+        recalc();
+        const panel=$(`panel-${active}`);
+        const inputs=[...panel.querySelectorAll("input,select")].map(input=>{
+          const label=panel.querySelector(`label[for="${input.id}"]`)?.textContent.trim() || input.id;
+          let value=input.value;
+          if(input.tagName==="SELECT")value=input.selectedOptions[0]?.textContent.trim() || value;
+          else if(input.type==="checkbox")value=input.checked?"Enabled":"Disabled";
+          else if(input.type==="range")value=`${value}%`;
+          return `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`;
+        }).join("");
+        const results=latest.rows.map(([label,value])=>`<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join("");
+        const formulas=method.formulas.map(text=>`<li>${escapeHtml(text)}</li>`).join("");
+        const references=method.references.map(text=>`<li>${escapeHtml(text)}</li>`).join("");
+        const generated=new Intl.DateTimeFormat("en",{dateStyle:"long",timeStyle:"short"}).format(new Date());
+        const reportTitle=`${labels[active]} — Preliminary Calculation Report`;
+        const reportWindow=window.open("","_blank");
+        if(!reportWindow){notify("Allow pop-ups to create the printable PDF report");return}
+        reportWindow.document.open();
+        reportWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(reportTitle)}</title>
+          <style>
+            *{box-sizing:border-box}body{margin:0;color:#172033;font:13px/1.5 Arial,sans-serif}
+            main{max-width:900px;margin:0 auto;padding:42px}
+            header{padding-bottom:18px;border-bottom:3px solid #2563eb;margin-bottom:26px}
+            .eyebrow{color:#2563eb;font-size:10px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase}
+            h1{font-size:25px;line-height:1.2;margin:7px 0}h2{font-size:15px;margin:24px 0 8px}
+            p,.muted{color:#526071}.meta{font-size:11px}
+            table{width:100%;border-collapse:collapse;font-size:11px}
+            th,td{padding:7px 9px;border-bottom:1px solid #dfe4eb;text-align:left;vertical-align:top}
+            th{width:54%;font-weight:600;color:#445064;background:#f7f8fa}
+            .method{break-before:page}
+            li{padding:2px 0}
+            .notice{margin-top:20px;padding:12px;border:1px solid #e3c36c;background:#fffbeb;color:#644b13}
+            footer{margin-top:30px;padding-top:10px;border-top:1px solid #dfe4eb;color:#667085;font-size:10px}
+            @page{size:A4;margin:16mm}
+            @media print{main{max-width:none;padding:0}.no-print{display:none!important}}
+          </style></head><body><main>
+            <header><div class="eyebrow">DC Sizing Bench · Vendor-Neutral Screening</div><h1>${escapeHtml(reportTitle)}</h1><div class="meta">Generated ${escapeHtml(generated)} · Results reflect the inputs shown below</div></header>
+            <h2>Calculation results</h2><table>${results}</table>
+            <h2>Design inputs</h2><table>${inputs}</table>
+            <section class="method"><h2>Method &amp; supporting formulas</h2><p class="muted">${escapeHtml(method.heading)}</p><ol>${formulas}</ol>
+              <h2>References</h2><ol>${references}</ol>
+              <h2>Engineering boundary</h2><p>${escapeHtml(method.limits)}</p>
+              <div class="notice"><strong>Preliminary estimate — not an engineered design or compliance certificate.</strong> Independently verify calculations, standards editions, applicable codes, equipment selections, manufacturer data, and site conditions with the project engineer and equipment manufacturers before procurement or construction.</div>
+            </section>
+            <footer>Generated locally in your browser by DC Sizing Bench. No project inputs are uploaded. For a PDF, choose “Save as PDF” in the print dialog.</footer>
+            <div class="no-print" style="margin-top:20px"><button onclick="window.print()">Print / Save as PDF</button></div>
+          </main></body></html>`);
+        reportWindow.document.close();
+        reportWindow.focus();
+        setTimeout(()=>reportWindow.print(),300);
       }
       document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
       window.addEventListener("hashchange",()=>switchTab(location.hash.slice(1),false));
@@ -635,6 +786,7 @@
         $("coolLoad").value=1000;$("upsLoad").value=1000;$("genPue").value=1.35;$("aiPue").value=1.2;
         applyConfig();recalc();notify("Configuration defaults restored");
       });
+      $("report").addEventListener("click",buildReport);
       $("copy").addEventListener("click",async()=>{
         if(active==="standards"){notify("Select a calculator to copy its results");return}
         recalc();
