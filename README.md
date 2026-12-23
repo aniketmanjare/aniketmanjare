@@ -17,6 +17,8 @@
 [![Email](https://img.shields.io/badge/Hire_Me-aniketmanjare96@gmail.com-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:aniketmanjare96@gmail.com)
 [![Location](https://img.shields.io/badge/Based_in-Pune,_India-28a745?style=for-the-badge&logo=googlemaps&logoColor=white)]()
 
+[Open the Data Center Sizing Bench](https://aniketmanjare.github.io/aniketmanjare/)
+
 </div>
 
 ---

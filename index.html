@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free, client-side data center engineering calculators for power, PUE, cooling, AI rack density, UPS batteries, and generators.">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>Data Center Calculator — PUE, Cooling, AI Rack &amp; UPS Sizing</title>
+  <script>
+    try {
+      if (localStorage.getItem("boardui:theme") === "dark") document.documentElement.classList.add("dark");
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas:#f7f8fa; --surface:#fff; --subtle:#f3f4f6; --hover:#eceef2;
+      --border:#e5e7eb; --border-strong:#d1d5db; --text:#111827; --secondary:#4b5563; --muted:#6b7280;
+      --accent:#2563eb; --accent-soft:#eff6ff; --accent-border:#bfdbfe; --ok:#047857; --ok-bg:#ecfdf5;
+      --warn:#b45309; --warn-bg:#fffbeb; --risk:#b91c1c; --risk-bg:#fef2f2;
+      --shadow:0 1px 2px rgba(16,24,40,.04); --radius:9px;
+      font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      color:var(--text); background:var(--canvas); font-size:14px; line-height:1.5;
+    }
+    .dark {
+      color-scheme:dark; --canvas:#0a0a0b; --surface:#121214; --subtle:#18181b; --hover:#222226;
+      --border:#26262a; --border-strong:#34343a; --text:#f4f4f5; --secondary:#a1a1aa; --muted:#71717a;
+      --accent:#3b82f6; --accent-soft:rgba(59,130,246,.14); --accent-border:rgba(59,130,246,.36);
+      --ok:#34d399; --ok-bg:rgba(16,185,129,.12); --warn:#fbbf24; --warn-bg:rgba(245,158,11,.12);
+      --risk:#f87171; --risk-bg:rgba(239,68,68,.12); --shadow:none;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;background:var(--canvas);color:var(--text)}
+    button,input,select{font:inherit}
+    button{color:inherit}
+    .shell{min-height:100vh;display:flex}
+    .sidebar{width:244px;flex:none;position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:5}
+    .brand{height:56px;padding:0 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);font-weight:600}
+    .brand-mark{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--text);color:var(--surface);font-size:11px;font-weight:700}
+    nav{padding:14px 10px;flex:1}
+    .nav-label{padding:5px 10px 8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+    .nav-item{width:100%;border:0;border-radius:8px;background:transparent;color:var(--secondary);padding:9px 10px;text-align:left;cursor:pointer;font-size:13px;font-weight:500;margin-bottom:2px}
+    .nav-item:hover{background:var(--subtle);color:var(--text)}
+    .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+    .sidebar-foot{padding:12px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+    .sidebar-foot strong{display:block;color:var(--secondary)}
+    .main{flex:1;min-width:0}
+    .topbar{height:56px;position:sticky;top:0;z-index:4;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .crumb{color:var(--secondary);font-size:13px}.crumb strong{color:var(--text)}
+    .actions{display:flex;gap:8px}
+    .btn{min-height:32px;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:var(--shadow);font-size:12.5px;font-weight:500;cursor:pointer}
+    .btn:hover{background:var(--subtle);border-color:var(--border-strong)}
+    .btn:focus-visible,.nav-item:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .menu-btn{display:none}
+    .content{max-width:1120px;width:100%;margin:auto;padding:24px 24px 48px}
+    .panel{display:none}.panel.active{display:block}
+    .page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+    h1{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0;font-weight:600}
+    .desc{font-size:13px;color:var(--secondary);margin:4px 0 0}
+    .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;background:var(--subtle);color:var(--secondary);padding:2px 9px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+    .chip.ok{color:var(--ok);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+    .chip.warn{color:var(--warn);background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+    .chip.risk{color:var(--risk);background:var(--risk-bg);border-color:color-mix(in srgb,var(--risk) 30%,transparent)}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .stat,.card,.accordion{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .stat{padding:13px 15px}.stat-label{font-size:12px;color:var(--secondary);font-weight:500}
+    .stat-value{font-size:21px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:3px}
+    .stat-sub{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
+    .workspace{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+    .card{overflow:hidden}.card-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}
+    h2{font-size:13.5px;margin:0;font-weight:600}.card-body{padding:16px}.card-body.flush{padding:0}
+    .presets{display:flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px}
+    .presets button{border:0;border-right:1px solid var(--border);background:transparent;padding:6px 10px;color:var(--secondary);font-size:12px;cursor:pointer}
+    .presets button:last-child{border-right:0}.presets button:hover,.presets button.active{background:var(--subtle);color:var(--text);font-weight:600}
+    .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+    .field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+    label{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--secondary);font-size:12px;font-weight:500}
+    label small{color:var(--muted);font-size:11px;font-weight:400}
+    input[type=number],select{width:100%;height:36px;border:1px solid var(--border-strong);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--text);font-size:13px;font-variant-numeric:tabular-nums}
+    input[type=range]{width:100%;accent-color:var(--accent)}
+    .meter-block{padding:13px 16px;border-bottom:1px solid var(--border)}
+    .meter-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--secondary);font-size:12px;margin-bottom:8px}
+    .meter{height:8px;background:var(--border);border-radius:99px;display:flex;overflow:hidden}
+    .meter span{height:100%;transition:width .15s ease}.meter .primary{background:var(--accent)}.meter .secondary{background:#9ca3af}
+    table{width:100%;border-collapse:collapse;font-size:12.5px}
+    td{padding:8px 14px;border-bottom:1px solid var(--border)}
+    tr:last-child td{border-bottom:0}td:first-child{color:var(--secondary)}td:nth-child(2){text-align:right;color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}td:last-child{width:72px;color:var(--muted);font:11.5px ui-monospace,monospace}
+    .note{padding:11px 16px;border-top:1px solid var(--border);background:var(--subtle);font-size:12px;color:var(--secondary)}
+    .note strong{color:var(--text)}
+    details{margin-top:16px}.accordion summary{padding:11px 16px;font-weight:600;cursor:pointer;list-style:none}.accordion summary::-webkit-details-marker{display:none}
+    .formula{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)}
+    .formula div{padding:11px 15px;border-right:1px solid var(--border);font-size:12px;color:var(--secondary)}
+    .formula div:last-child{border:0}.formula strong{display:block;color:var(--text);margin-bottom:4px}
+    .formula code{display:block;font:11px ui-monospace,monospace;color:var(--text);margin-top:3px}
+    footer{margin-top:28px;padding-top:15px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+    .toast{position:fixed;bottom:18px;right:18px;padding:9px 14px;border-radius:8px;background:var(--text);color:var(--surface);font-size:12px;opacity:0;transform:translateY(5px);pointer-events:none;transition:.15s;z-index:10}
+    .toast.show{opacity:1;transform:none}
+    @media(max-width:1024px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace{grid-template-columns:1fr}.formula{grid-template-columns:1fr}.formula div{border-right:0;border-bottom:1px solid var(--border)}.formula div:last-child{border-bottom:0}}
+    @media(max-width:768px){.sidebar{position:fixed;left:0;transform:translateX(-100%);transition:transform .18s}.sidebar.open{transform:none}.backdrop{display:none;position:fixed;inset:0;background:#0006;z-index:4}.backdrop.open{display:block}.menu-btn{display:inline-block}.topbar{padding:0 14px}.content{padding:18px 14px 36px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.hide-sm{display:none}}
+    @media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat{padding:11px}.stat-value{font-size:18px}.topbar{gap:6px}.actions{gap:5px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Calculator navigation">
+      <div class="brand"><span class="brand-mark">DC</span> DC Sizing Bench</div>
+      <nav aria-label="Calculators">
+        <div class="nav-label">Calculators</div>
+        <button class="nav-item active" data-tab="power">⚡ Power &amp; Efficiency</button>
+        <button class="nav-item" data-tab="cooling">❄ Cooling &amp; Liquid Flow</button>
+        <button class="nav-item" data-tab="ai-rack">▤ AI / GPU Rack Density</button>
+        <button class="nav-item" data-tab="ups">▣ UPS &amp; Generator</button>
+      </nav>
+      <div class="sidebar-foot"><strong>Client-side execution</strong>Preliminary sizing estimates only. No tracking or external requests.</div>
+    </aside>
+    <div class="backdrop" id="backdrop"></div>
+    <div class="main">
+      <header class="topbar">
+        <div><button class="btn menu-btn" id="menu" aria-label="Open navigation">☰</button> <span class="crumb">Calculators / <strong id="crumb">Power &amp; Efficiency</strong></span></div>
+        <div class="actions">
+          <button class="btn" id="copy"><span class="hide-sm">Copy</span> ⧉</button>
+          <button class="btn" id="csv"><span class="hide-sm">Export CSV</span> ⇩</button>
+          <button class="btn" id="theme" aria-label="Toggle color theme">◐</button>
+        </div>
+      </header>
+      <main class="content">
+        <section class="panel active" id="panel-power">
+          <div class="page-header"><div><h1>Power &amp; Efficiency</h1><p class="desc">Utility demand, PUE/DCiE, 3-phase current, energy cost, water use, and emissions.</p></div><span class="chip ok" id="powerChip">Efficient</span></div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Total Facility Power</div><div class="stat-value" id="pFacility">—</div><div class="stat-sub" id="pOverhead">—</div></div>
+            <div class="stat"><div class="stat-label">Apparent Power</div><div class="stat-value" id="pKva">—</div><div class="stat-sub" id="pAmps">—</div></div>
+            <div class="stat"><div class="stat-label">Annual Energy</div><div class="stat-value" id="pMwh">—</div><div class="stat-sub" id="pCost">—</div></div>
+            <div class="stat"><div class="stat-label">CUE / Carbon</div><div class="stat-value" id="pCue">—</div><div class="stat-sub" id="pCarbon">—</div></div>
+          </div>
+          <div class="workspace">
+            <article class="card"><div class="card-head"><h2>Parameters</h2></div><div class="card-body">
+              <div class="presets" role="group" aria-label="PUE presets"><button data-pue="1.80">Legacy 1.80</button><button data-pue="1.50">Enterprise 1.50</button><button class="active" data-pue="1.35">Colo 1.35</button><button data-pue="1.15">Hyperscale 1.15</button></div>
+              <div class="fields">
+                <div class="field"><label for="itLoad">IT Equipment Load</label><input id="itLoad" type="number" min="0" step="any" value="1000"></div>
+                <div class="field"><label for="pUnit">Unit</label><select id="pUnit"><option>kW</option><option>MW</option></select></div>
+                <div class="field"><label for="pue">Target PUE</label><input id="pue" type="number" min="1" max="4" step=".01" value="1.35"></div>
+                <div class="field"><label for="loadFactor">Avg. Load Factor (%)</label><input id="loadFactor" type="number" min="1" max="100" value="85"></div>
+                <div class="field"><label for="pPf">Power Factor</label><input id="pPf" type="number" min=".5" max="1" step=".01" value=".95"></div>
+                <div class="field"><label for="voltage">3-Phase Line Voltage</label><select id="voltage"><option value="400">400 V (IEC)</option><option value="415" selected>415 V (IN / UK)</option><option value="480">480 V (US)</option><option value="208">208 V (Rack)</option></select></div>
+                <div class="field"><label for="currency">Currency</label><select id="currency"><option value="USD">$ USD</option><option value="INR">₹ INR</option><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option></select></div>
+                <div class="field"><label for="rate">Tariff (per kWh)</label><input id="rate" type="number" min="0" step=".01" value=".10"></div>
+                <div class="field"><label for="wue">WUE (L / kWh IT)</label><input id="wue" type="number" min="0" step=".05" value="1.10"></div>
+                <div class="field"><label for="gridCarbon">Grid Carbon (kg CO₂e/kWh)</label><input id="gridCarbon" type="number" min="0" step=".01" value=".45"></div>
+              </div></div></article>
+            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>8,760 hrs/yr basis</small></div><div class="meter-block"><div class="meter-meta"><span>IT Load: <b id="pItShare">—</b></span><span>Overhead: <b id="pOhShare">—</b></span></div><div class="meter"><span class="primary" id="pItBar"></span><span class="secondary" id="pOhBar"></span></div></div><div class="card-body flush"><table><tbody id="powerRows"></tbody></table></div><div class="note" id="powerNote"></div></article>
+          </div>
+          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>PUE &amp; DCiE</strong><code>Facility kW = IT kW × PUE</code><code>DCiE = 100 / PUE</code></div><div><strong>Apparent Power &amp; Current</strong><code>kVA = Facility kW / PF</code><code>I = kVA × 1000 / (√3 × V)</code></div><div><strong>Annualized Sustainability</strong><code>kWh/yr = Facility kW × LF × 8760</code><code>CUE = PUE × Grid CO₂e/kWh</code></div></div></details>
+        </section>
+        <section class="panel" id="panel-cooling">
+          <div class="page-header"><div><h1>Cooling &amp; Liquid Flow</h1><p class="desc">Heat rejection, refrigeration tonnage, air CFM/CMH, and CDU coolant flow rates.</p></div><span class="chip" id="coolChip">Hybrid</span></div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Total Heat Load</div><div class="stat-value" id="cKw">—</div><div class="stat-sub" id="cBtu">—</div></div>
+            <div class="stat"><div class="stat-label">Cooling Tonnage</div><div class="stat-value" id="cTons">—</div><div class="stat-sub">1 RT = 3.517 kW</div></div>
+            <div class="stat"><div class="stat-label">Required Airflow</div><div class="stat-value" id="cCfm">—</div><div class="stat-sub" id="cCmh">—</div></div>
+            <div class="stat"><div class="stat-label">Liquid Loop Flow</div><div class="stat-value" id="cLpm">—</div><div class="stat-sub" id="cGpm">—</div></div>
+          </div>
+          <div class="workspace">
+            <article class="card"><div class="card-head"><h2>Parameters</h2></div><div class="card-body">
+              <div class="presets" role="group" aria-label="Cooling split presets"><button data-liquid="0">100% Air</button><button data-liquid="50">50/50 Hybrid</button><button class="active" data-liquid="60">60% Liquid</button><button data-liquid="95">Immersion</button></div>
+              <div class="fields">
+                <div class="field"><label for="coolLoad">IT Heat Load (kW)</label><input id="coolLoad" type="number" min="0" step="any" value="1000"></div>
+                <div class="field"><label for="miscHeat">Extra Hall Heat Loss (%)</label><input id="miscHeat" type="number" min="0" max="50" value="10"></div>
+                <div class="field full"><label for="liquidPct">Liquid Capture Ratio <small id="splitHint">60% liquid / 40% air</small></label><input id="liquidPct" type="range" min="0" max="100" step="5" value="60"></div>
+                <div class="field"><label for="airDt">Air Delta-T (ΔT)</label><input id="airDt" type="number" min=".5" max="35" step=".5" value="10"></div>
+                <div class="field"><label for="airUnit">Air ΔT Unit</label><select id="airUnit"><option value="C">°C</option><option value="F">°F</option></select></div>
+                <div class="field"><label for="liquidDt">Coolant ΔT (°C)</label><input id="liquidDt" type="number" min=".5" max="20" step=".5" value="5"></div>
+                <div class="field"><label for="fluid">Secondary Loop Fluid</label><select id="fluid"><option value="water">Treated Water (4.17)</option><option value="pg25">PG25 Glycol (4.00)</option></select></div>
+              </div></div></article>
+            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>ASHRAE thermal basis</small></div><div class="meter-block"><div class="meter-meta"><span>Air: <b id="cAirShare">—</b></span><span>Liquid: <b id="cLiqShare">—</b></span></div><div class="meter"><span class="secondary" id="cAirBar"></span><span class="primary" id="cLiqBar"></span></div></div><div class="card-body flush"><table><tbody id="coolRows"></tbody></table></div><div class="note" id="coolNote"></div></article>
+          </div>
+          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Heat Conversion</strong><code>BTU/hr = kW × 3,412.14</code><code>Tons (RT) = kW / 3.51685</code></div><div><strong>Airflow</strong><code>CFM = 3,159.4 × Air_kW / ΔT_F</code><code>CMH = CFM × 1.69901</code></div><div><strong>Liquid Flow</strong><code>LPM = Liq_kW × 60 / (ρ·cp × ΔT_C)</code><code>GPM = LPM / 3.78541</code></div></div></details>
+        </section>
+        <section class="panel" id="panel-ai-rack">
+          <div class="page-header"><div><h1>AI / GPU Rack Density</h1><p class="desc">Node and rack power, cluster demand, footprint, and cooling tier guidance.</p></div><span class="chip warn" id="aiChip">Direct-to-Chip</span></div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Rack Density</div><div class="stat-value" id="aRack">—</div><div class="stat-sub" id="aNode">—</div></div>
+            <div class="stat"><div class="stat-label">Cluster IT Load</div><div class="stat-value" id="aIt">—</div><div class="stat-sub" id="aGpus">—</div></div>
+            <div class="stat"><div class="stat-label">Facility Demand</div><div class="stat-value" id="aFacility">—</div><div class="stat-sub" id="aGwh">—</div></div>
+            <div class="stat"><div class="stat-label">White Space</div><div class="stat-value" id="aSqft">—</div><div class="stat-sub" id="aSqm">—</div></div>
+          </div>
+          <div class="workspace">
+            <article class="card"><div class="card-head"><h2>Parameters</h2></div><div class="card-body">
+              <div class="presets" role="group" aria-label="Hardware presets"><button data-gpu="h100">H100 HGX</button><button class="active" data-gpu="b200">B200 HGX</button><button data-gpu="gb200">GB200 NVL72</button><button data-gpu="cpu">CPU Rack</button></div>
+              <div class="fields">
+                <div class="field"><label for="gpusNode">GPUs per Node</label><input id="gpusNode" type="number" min="0" step="1" value="8"></div>
+                <div class="field"><label for="gpuTdp">TDP per GPU (W)</label><input id="gpuTdp" type="number" min="0" step="10" value="1000"></div>
+                <div class="field"><label for="nodeOh">Non-GPU Overhead (kW/node)</label><input id="nodeOh" type="number" min="0" step=".1" value="3"></div>
+                <div class="field"><label for="nodesRack">Nodes per Rack</label><input id="nodesRack" type="number" min="1" step="1" value="4"></div>
+                <div class="field"><label for="rackCount">Total Racks</label><input id="rackCount" type="number" min="1" step="1" value="32"></div>
+                <div class="field"><label for="aiPue">Cluster PUE</label><input id="aiPue" type="number" min="1" max="3" step=".01" value="1.20"></div>
+                <div class="field"><label for="sqftRack">White Space / Rack (sq ft)</label><input id="sqftRack" type="number" min="10" max="120" value="30"></div>
+                <div class="field"><label for="homeKwh">Household Benchmark</label><select id="homeKwh"><option value="10500">US (~10,500 kWh/yr)</option><option value="3500">EU (~3,500 kWh/yr)</option><option value="1250">India (~1,250 kWh/yr)</option></select></div>
+              </div></div></article>
+            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>Nameplate 100% load</small></div><div class="card-body flush"><table><tbody id="aiRows"></tbody></table></div><div class="note" id="aiNote"></div></article>
+          </div>
+          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Node &amp; Rack Power</strong><code>Node kW = (GPUs × TDP / 1000) + OH</code><code>Rack kW = Node kW × Nodes/Rack</code></div><div><strong>Cluster Envelope</strong><code>IT MW = Rack kW × Racks / 1000</code><code>Facility MW = IT MW × PUE</code></div><div><strong>Cooling Tier Thresholds</strong><code>≤20: Air | 20–40: RDHx</code><code>40–100: DTC | &gt;100: Rack Liquid</code></div></div></details>
+        </section>
+        <section class="panel" id="panel-ups">
+          <div class="page-header"><div><h1>UPS &amp; Generator Backup</h1><p class="desc">Redundancy topology, battery energy/current, generator kVA, and diesel autonomy.</p></div><span class="chip" id="upsChip">N+1</span></div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Installed UPS</div><div class="stat-value" id="uTotal">—</div><div class="stat-sub" id="uModules">—</div></div>
+            <div class="stat"><div class="stat-label">Battery Energy</div><div class="stat-value" id="uBattery">—</div><div class="stat-sub" id="uAh">—</div></div>
+            <div class="stat"><div class="stat-label">Generator Size</div><div class="stat-value" id="uGen">—</div><div class="stat-sub" id="uGenKw">—</div></div>
+            <div class="stat"><div class="stat-label">Fuel Autonomy</div><div class="stat-value" id="uHours">—</div><div class="stat-sub" id="uBurn">—</div></div>
+          </div>
+          <div class="workspace">
+            <article class="card"><div class="card-head"><h2>Parameters</h2></div><div class="card-body"><div class="fields">
+              <div class="field"><label for="upsLoad">Critical IT Load (kW)</label><input id="upsLoad" type="number" min="0" step="any" value="1000"></div>
+              <div class="field"><label for="upsPf">UPS Output PF</label><input id="upsPf" type="number" min=".7" max="1" step=".01" value=".90"></div>
+              <div class="field"><label for="upsEff">UPS Efficiency (%)</label><input id="upsEff" type="number" min="70" max="99.5" step=".5" value="95"></div>
+              <div class="field"><label for="topology">Topology</label><select id="topology"><option value="N">N (Single Path)</option><option value="N+1" selected>N+1 (Parallel)</option><option value="2N">2N (Dual Path)</option></select></div>
+              <div class="field"><label for="baseN">Base Modules (N)</label><input id="baseN" type="number" min="1" max="20" value="4"></div>
+              <div class="field"><label for="runtime">Battery Runtime (min)</label><input id="runtime" type="number" min="1" max="240" value="10"></div>
+              <div class="field"><label for="dod">Battery Chemistry</label><select id="dod"><option value=".8">VRLA (80% DoD)</option><option value=".9">Lithium-Ion (90% DoD)</option></select></div>
+              <div class="field"><label for="dcVolt">DC Bus Voltage (V)</label><input id="dcVolt" type="number" min="24" max="800" step="12" value="480"></div>
+              <div class="field"><label for="genPue">Site PUE (Gen Load)</label><input id="genPue" type="number" min="1" max="3" step=".05" value="1.35"></div>
+              <div class="field"><label for="genMargin">Gen Margin (%)</label><input id="genMargin" type="number" min="0" max="60" step="5" value="25"></div>
+              <div class="field"><label for="genPf">Generator PF</label><input id="genPf" type="number" min=".7" max="1" step=".05" value=".80"></div>
+              <div class="field"><label for="tank">Fuel Tank (Liters)</label><input id="tank" type="number" min="0" step="500" value="20000"></div>
+            </div></div></article>
+            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>1.25× aging factor</small></div><div class="card-body flush"><table><tbody id="upsRows"></tbody></table></div><div class="note" id="upsNote"></div></article>
+          </div>
+          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Redundancy</strong><code>Crit kVA = IT kW / UPS PF</code><code>N+1 = (N+1) × (Crit/N) | 2N = 2 × Crit</code></div><div><strong>Battery Bank</strong><code>DC kW = IT kW / Efficiency</code><code>kWh = DC kW × (min/60) × 1.25 / DoD</code></div><div><strong>Generator &amp; Fuel</strong><code>kVA = IT × PUE × (1+Margin) / Gen PF</code><code>Diesel ≈ Facility kW × 0.27 L/kWh</code></div></div></details>
+        </section>
+        <footer><span>Preliminary estimates — confirm final specifications with OEM datasheets and qualified engineers.</span><span>Static HTML · GitHub Pages ready</span></footer>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const val = (id, fallback = 0) => {
+        const n = Number.parseFloat($(id).value);
+        return Number.isFinite(n) ? n : fallback;
+      };
+      const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+      const fmt = (n, digits = 1) => Number.isFinite(n)
+        ? n.toLocaleString("en-US", {minimumFractionDigits:digits, maximumFractionDigits:digits}) : "—";
+      const fmt0 = n => Number.isFinite(n) ? Math.round(n).toLocaleString("en-US") : "—";
+      const labels = {power:"Power & Efficiency",cooling:"Cooling & Liquid Flow","ai-rack":"AI / GPU Rack Density",ups:"UPS & Generator"};
+      let active = "power", latest = {title:"", rows:[]}, toastTimer;
+      const currencySymbol = {USD:"$",INR:"₹",EUR:"€",GBP:"£"};
+      function setText(id, text) { $(id).textContent = text; }
+      function chip(id, text, tone = "") { $(id).textContent = text; $(id).className = `chip${tone ? ` ${tone}` : ""}`; }
+      function setRows(id, rows, title) {
+        const body = $(id);
+        body.replaceChildren(...rows.map(([label,value,unit]) => {
+          const tr = document.createElement("tr");
+          for (const [text, className] of [[label,""],[value,""],[unit || "",""]]) {
+            const td = document.createElement("td");
+            td.textContent = text;
+            if (className) td.className = className;
+            tr.append(td);
+          }
+          return tr;
+        }));
+        latest = {title, rows:rows.map(([k,v,u]) => [k,`${v} ${u || ""}`.trim()])};
+      }
+      function recalcPower() {
+        const it = Math.max(0,val("itLoad")) * ($("pUnit").value === "MW" ? 1000 : 1);
+        const pue = Math.max(1,val("pue",1)), lf = clamp(val("loadFactor",85),1,100)/100;
+        const pf = clamp(val("pPf",.95),.5,1), volts = val("voltage",415), cur = $("currency").value;
+        const sym = currencySymbol[cur] || "$", rate = Math.max(0,val("rate"));
+        const wue = Math.max(0,val("wue")), carbon = Math.max(0,val("gridCarbon"));
+        const facility = it*pue, overhead = facility-it, dcie=100/pue, kva=facility/pf;
+        const amps=kva*1000/(Math.sqrt(3)*volts), annualIt=it*lf*8760, annual=facility*lf*8760;
+        const mwh=annual/1000, cost=annual*rate, water=annualIt*wue/1000, co2=annual*carbon/1000;
+        setText("pFacility",facility>=10000?`${fmt(facility/1000,2)} MW`:`${fmt0(facility)} kW`);
+        setText("pOverhead",`Overhead: ${fmt0(overhead)} kW · DCiE ${fmt(dcie)}%`);
+        setText("pKva",`${fmt0(kva)} kVA`); setText("pAmps",`${fmt0(amps)} A @ ${volts}V 3-ph`);
+        setText("pMwh",mwh>=1000?`${fmt(mwh/1000,2)} GWh`:`${fmt0(mwh)} MWh`);
+        setText("pCost",`${sym}${fmt0(cost)} / yr`); setText("pCue",`${fmt(pue*carbon,2)} kg/kWh`);
+        setText("pCarbon",`${fmt0(co2)} tCO₂e / yr`);
+        setText("pItShare",`${fmt(dcie)}%`); setText("pOhShare",`${fmt(100-dcie)}%`);
+        $("pItBar").style.width=`${clamp(dcie,0,100)}%`; $("pOhBar").style.width=`${clamp(100-dcie,0,100)}%`;
+        chip("powerChip",pue<=1.2?"Hyperscale":pue<=1.4?"Efficient":pue<=1.65?"Average":"Legacy",pue<=1.4?"ok":pue<=1.65?"warn":"risk");
+        $("powerNote").innerHTML=`Reducing PUE by <strong>0.10</strong> saves about <strong>${sym}${fmt0(annualIt*.1*rate)}/year</strong> in electricity at ${sym}${rate.toFixed(2)}/kWh.`;
+        setRows("powerRows",[
+          ["IT Equipment Load",fmt(it),"kW"],["Overhead Power",fmt(overhead),"kW"],["Total Facility Power",fmt(facility),"kW"],
+          ["PUE / DCiE",`${pue.toFixed(2)} / ${fmt(dcie)}%`,"ratio"],["Apparent Power",fmt(kva),"kVA"],
+          [`3-Phase Current (${volts}V)`,fmt(amps),"A"],["Annual Facility Energy",fmt(mwh),"MWh/yr"],
+          ["Annual Electricity Cost",`${sym}${fmt0(cost)}`,cur],["Annual Water Consumption",`${fmt0(water)} (${fmt0(annualIt*wue/3.78541)} gal)`,"m³/yr"],
+          ["Annual Emissions",fmt0(co2),"tCO₂e/yr"]
+        ],labels.power);
+      }
+      function recalcCooling() {
+        const it=Math.max(0,val("coolLoad")), total=it*(1+Math.max(0,val("miscHeat"))/100);
+        const pct=clamp(val("liquidPct"),0,100), liquid=total*pct/100, air=total-liquid;
+        const airDt=Math.max(.5,val("airDt",10)) * ($("airUnit").value==="C"?1.8:1);
+        const liqDt=Math.max(.5,val("liquidDt",5)), cp=$("fluid").value==="water"?4.17:4;
+        const cfm=air>0?3159.39*air/airDt:0, cmh=cfm*1.69901;
+        const lpm=liquid>0?liquid*60/(cp*liqDt):0, gpm=lpm/3.78541;
+        setText("splitHint",`${pct}% liquid / ${100-pct}% air`);
+        setText("cKw",`${fmt0(total)} kW`);setText("cBtu",`${fmt0(total*3412.14)} BTU/hr`);
+        setText("cTons",`${fmt(total/3.51685)} RT`);setText("cCfm",`${fmt0(cfm)} CFM`);
+        setText("cCmh",`${fmt0(cmh)} m³/h`);setText("cLpm",`${fmt0(lpm)} LPM`);setText("cGpm",`${fmt(gpm)} GPM`);
+        setText("cAirShare",`${fmt0(air)} kW (${100-pct}%)`);setText("cLiqShare",`${fmt0(liquid)} kW (${pct}%)`);
+        $("cAirBar").style.width=`${100-pct}%`; $("cLiqBar").style.width=`${pct}%`;
+        chip("coolChip",pct===0?"Air Cooled":pct<60?"Hybrid":"Liquid Dominant",pct===0?"":pct<60?"warn":"ok");
+        $("coolNote").innerHTML=pct>0?`Minimum CDU secondary loop capacity: <strong>${fmt0(liquid)} kW</strong> at <strong>${fmt0(lpm)} LPM (${fmt(gpm)} GPM)</strong> with ΔT = ${fmt(liqDt)}°C.`:`All-air configuration: verify CRAC/CRAH capacity for <strong>${fmt0(cfm)} CFM</strong>.`;
+        setRows("coolRows",[
+          ["IT Heat Load",fmt(it),"kW"],["Total Heat Load (incl. misc.)",fmt(total),"kW"],["Heat Rejection",fmt0(total*3412.14),"BTU/hr"],
+          ["Refrigeration Tonnage",fmt(total/3.51685),"RT"],["Air-Side Load",fmt(air),"kW"],["Required Airflow (CFM)",fmt0(cfm),"CFM"],
+          ["Required Airflow (CMH)",fmt0(cmh),"m³/h"],["Liquid-Side Load",fmt(liquid),"kW"],["CDU Flow Rate (LPM)",fmt(lpm),"LPM"],["CDU Flow Rate (GPM)",fmt(gpm),"GPM"]
+        ],labels.cooling);
+      }
+      const gpuPresets={
+        h100:{gpus:8,tdp:700,oh:2.2,nodes:4,racks:32,pue:1.25},
+        b200:{gpus:8,tdp:1000,oh:3,nodes:4,racks:32,pue:1.2},
+        gb200:{gpus:72,tdp:1400,oh:19.2,nodes:1,racks:16,pue:1.15},
+        cpu:{gpus:0,tdp:0,oh:.45,nodes:24,racks:20,pue:1.45}
+      };
+      function recalcAi() {
+        const gpus=Math.max(0,val("gpusNode")), tdp=Math.max(0,val("gpuTdp")), oh=Math.max(0,val("nodeOh"));
+        const nodes=Math.max(1,val("nodesRack",1)), racks=Math.max(1,val("rackCount",1)), pue=Math.max(1,val("aiPue",1));
+        const nodeKw=gpus*tdp/1000+oh, rackKw=nodeKw*nodes, totalGpus=gpus*nodes*racks, it=rackKw*racks, fac=it*pue;
+        const annual=fac*8760, gwh=annual/1e6, sqft=racks*Math.max(1,val("sqftRack",30)), sqm=sqft*.092903;
+        setText("aRack",`${fmt(rackKw)} kW`);setText("aNode",`${fmt(nodeKw,2)} kW / node`);
+        setText("aIt",it>=1000?`${fmt(it/1000,2)} MW`:`${fmt0(it)} kW`);setText("aGpus",`${fmt0(totalGpus)} GPUs total`);
+        setText("aFacility",fac>=1000?`${fmt(fac/1000,2)} MW`:`${fmt0(fac)} kW`);setText("aGwh",`${fmt(gwh,2)} GWh / yr`);
+        setText("aSqft",`${fmt0(sqft)} sq ft`);setText("aSqm",`${fmt0(sqm)} m²`);
+        let tier,note,tone;
+        if(rackKw<=20){tier="Air Cooling";tone="ok";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, standard containment air cooling is viable.`}
+        else if(rackKw<=40){tier="RDHx / Hybrid";tone="warn";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, use rear-door heat exchangers or in-row cooling.`}
+        else if(rackKw<=100){tier="Direct-to-Chip";tone="warn";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, direct-to-chip liquid cooling with CDUs is recommended.`}
+        else{tier="Rack Liquid";tone="risk";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, rack-scale liquid cooling or immersion is indicated.`}
+        chip("aiChip",tier,tone);$("aiNote").innerHTML=note;
+        const home=Math.max(1,val("homeKwh",10500));
+        setRows("aiRows",[
+          ["Node Power",fmt(nodeKw,2),"kW"],["Rack Power Density",fmt(rackKw),"kW/rack"],["Total Racks",fmt0(racks),"racks"],
+          ["Total Accelerators",fmt0(totalGpus),"GPUs"],["Total IT Load",fmt(it/1000,3),"MW"],["Total Facility Load",fmt(fac/1000,3),"MW"],
+          ["Recommended Cooling Tier",tier,""],["White Space Footprint",`${fmt0(sqft)} (${fmt0(sqm)} m²)`,"sq ft"],
+          ["Annual Energy (100% load)",fmt(gwh,2),"GWh/yr"],["Equivalent Households",fmt0(annual/home),"homes/yr"]
+        ],labels["ai-rack"]);
+      }
+      function recalcUps() {
+        const it=Math.max(0,val("upsLoad")), pf=clamp(val("upsPf",.9),.7,1), eff=clamp(val("upsEff",95),70,100)/100;
+        const topo=$("topology").value, n=Math.max(1,Math.round(val("baseN",4))), mins=Math.max(1,val("runtime",10));
+        const dod=clamp(val("dod",.8),.01,1), volts=Math.max(24,val("dcVolt",480));
+        const crit=it/pf;let installed=crit, layout;
+        if(topo==="N+1"){const mod=crit/n;installed=mod*(n+1);layout=`${n+1} × ${fmt0(mod)} kVA`}
+        else if(topo==="2N"){installed=crit*2;layout=`2 × ${fmt0(crit)} kVA`}
+        else layout=`${n} × ${fmt0(crit/n)} kVA`;
+        const reserve=installed-crit, loadPct=installed>0?crit/installed*100:0;
+        const dcKw=it/eff, dcA=dcKw*1000/volts, battKwh=dcKw*mins/60*1.25/dod, ah=battKwh*1000/volts;
+        const fac=it*Math.max(1,val("genPue",1.35)), genKw=fac*(1+Math.max(0,val("genMargin"))/100);
+        const genKva=genKw/clamp(val("genPf",.8),.7,1), burn=fac*.27, autonomy=burn>0?Math.max(0,val("tank"))/burn:0;
+        chip("upsChip",topo,topo==="N"?"warn":"ok");
+        setText("uTotal",`${fmt0(installed)} kVA`);setText("uModules",`${layout} (${fmt(loadPct,0)}% load)`);
+        setText("uBattery",`${fmt(battKwh)} kWh`);setText("uAh",`${fmt0(ah)} Ah @ ${volts}V`);
+        setText("uGen",`${fmt0(genKva)} kVA`);setText("uGenKw",`${fmt0(genKw)} kW rated`);
+        setText("uHours",`${fmt(autonomy)} hrs`);setText("uBurn",`${fmt0(burn)} L/hr (${fmt0(burn/3.78541)} gal/hr)`);
+        $("upsNote").innerHTML=`<strong>${topo}</strong> redundancy retains <strong>${fmt0(reserve)} kVA</strong> reserve capacity. Validate battery discharge curves and genset step-load ratings with OEMs.`;
+        setRows("upsRows",[
+          ["Critical IT Load",fmt0(it),"kW"],["Critical Apparent Load",fmt0(crit),"kVA"],["UPS Module Layout",layout,topo],
+          ["Installed UPS Capacity",fmt0(installed),"kVA"],["Normal Utilization",fmt(loadPct),"%"],["Battery DC Load",fmt0(dcKw),"kW"],
+          ["Battery Discharge Current",fmt0(dcA),"A DC"],["Battery Bank Energy (1.25× aging)",fmt(battKwh),"kWh"],
+          ["Battery Amp-Hours",fmt0(ah),"Ah"],["Recommended Generator",`${fmt0(genKva)} (${fmt0(genKw)} kW)`,"kVA"],
+          ["Est. Diesel Consumption",`${fmt0(burn)} (${fmt0(burn/3.78541)} gal)`,"L/hr"],["Tank Autonomy",fmt(autonomy),"hrs"]
+        ],labels.ups);
+      }
+      const calculators={power:recalcPower,cooling:recalcCooling,"ai-rack":recalcAi,ups:recalcUps};
+      function recalc(){calculators[active]()}
+      function switchTab(tab,changeHash=true){
+        if(!labels[tab])tab="power";active=tab;setText("crumb",labels[tab]);
+        document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+        document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===`panel-${tab}`));
+        $("sidebar").classList.remove("open");$("backdrop").classList.remove("open");
+        if(changeHash)history.replaceState(null,"",`#${tab}`);recalc();
+      }
+      function notify(message){
+        const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);
+        toastTimer=setTimeout(()=>el.classList.remove("show"),1800);
+      }
+      document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+      window.addEventListener("hashchange",()=>switchTab(location.hash.slice(1),false));
+      document.querySelectorAll("input,select").forEach(el=>{el.addEventListener("input",recalc);el.addEventListener("change",recalc)});
+      document.querySelectorAll("[data-pue]").forEach(b=>b.addEventListener("click",()=>{
+        b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+        $("pue").value=b.dataset.pue;recalcPower();
+      }));
+      document.querySelectorAll("[data-liquid]").forEach(b=>b.addEventListener("click",()=>{
+        b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+        $("liquidPct").value=b.dataset.liquid;recalcCooling();
+      }));
+      document.querySelectorAll("[data-gpu]").forEach(b=>b.addEventListener("click",()=>{
+        const p=gpuPresets[b.dataset.gpu];if(!p)return;
+        b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+        $("gpusNode").value=p.gpus;$("gpuTdp").value=p.tdp;$("nodeOh").value=p.oh;
+        $("nodesRack").value=p.nodes;$("rackCount").value=p.racks;$("aiPue").value=p.pue;recalcAi();
+      }));
+      $("menu").addEventListener("click",()=>{$("sidebar").classList.add("open");$("backdrop").classList.add("open")});
+      $("backdrop").addEventListener("click",()=>{$("sidebar").classList.remove("open");$("backdrop").classList.remove("open")});
+      $("theme").addEventListener("click",()=>{
+        const dark=document.documentElement.classList.toggle("dark");
+        try{localStorage.setItem("boardui:theme",dark?"dark":"light")}catch{}
+      });
+      $("copy").addEventListener("click",async()=>{
+        recalc();
+        try{await navigator.clipboard.writeText([latest.title,...latest.rows.map(([k,v])=>`${k}: ${v}`)].join("\n"));notify("Copied summary")}
+        catch{notify("Copy unavailable — use Export CSV")}
+      });
+      $("csv").addEventListener("click",()=>{
+        recalc();const quote=x=>`"${String(x).replaceAll('"','""')}"`;
+        const csv=[["Metric","Value"],...latest.rows].map(row=>row.map(quote).join(",")).join("\r\n");
+        const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+        const a=document.createElement("a");a.href=url;a.download=`datacenter-${active}.csv`;a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),0);notify("CSV exported");
+      });
+      switchTab(location.hash.slice(1),false);
+    })();
+  </script>
+</body>
+</html>
