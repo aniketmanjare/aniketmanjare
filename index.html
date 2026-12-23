@@ -1,11 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-accent="blue">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free, client-side data center engineering calculators for power, PUE, cooling, AI rack density, UPS batteries, and generators.">
+  <meta name="description" content="Vendor-neutral preliminary data center calculators for power, PUE, altitude-adjusted cooling, rack density, UPS batteries, and generator sizing.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DC Sizing Bench — Data Center Calculators">
+  <meta property="og:description" content="Vendor-neutral data center engineering calculators for power, cooling, rack density, UPS, and generators.">
   <meta name="theme-color" content="#f7f8fa">
-  <title>Data Center Calculator — PUE, Cooling, AI Rack &amp; UPS Sizing</title>
+  <title>DC Sizing Bench — Vendor-Neutral Data Center Calculators</title>
   <script>
     try {
       if (localStorage.getItem("boardui:theme") === "dark") document.documentElement.classList.add("dark");
@@ -29,6 +32,12 @@
       --ok:#34d399; --ok-bg:rgba(16,185,129,.12); --warn:#fbbf24; --warn-bg:rgba(245,158,11,.12);
       --risk:#f87171; --risk-bg:rgba(239,68,68,.12); --shadow:none;
     }
+    [data-accent="slate"]{--accent:#334155;--accent-soft:#f1f5f9;--accent-border:#cbd5e1}
+    [data-accent="teal"]{--accent:#0d9488;--accent-soft:#f0fdfa;--accent-border:#99f6e4}
+    .dark[data-accent="slate"]{--accent:#cbd5e1;--accent-soft:rgba(148,163,184,.16);--accent-border:rgba(148,163,184,.36)}
+    .dark[data-accent="teal"]{--accent:#2dd4bf;--accent-soft:rgba(20,184,166,.15);--accent-border:rgba(20,184,166,.36)}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+    .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
     *,*::before,*::after{box-sizing:border-box}
     body{margin:0;background:var(--canvas);color:var(--text)}
     button,input,select{font:inherit}
@@ -93,6 +102,38 @@
     .formula div{padding:11px 15px;border-right:1px solid var(--border);font-size:12px;color:var(--secondary)}
     .formula div:last-child{border:0}.formula strong{display:block;color:var(--text);margin-bottom:4px}
     .formula code{display:block;font:11px ui-monospace,monospace;color:var(--text);margin-top:3px}
+    .mini-bars{display:grid;gap:10px}
+    .mini-bar{display:grid;grid-template-columns:74px minmax(0,1fr) 92px;align-items:center;gap:8px;font-size:11px}
+    .mini-track{height:8px;background:var(--border);border-radius:99px;overflow:hidden}
+    .mini-fill{height:100%;background:#9ca3af;border-radius:99px}
+    .mini-fill.active{background:var(--accent)}
+    .mini-value{text-align:right;font-variant-numeric:tabular-nums}
+    .visual-card{margin-bottom:14px}
+    .power-viz{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:14px}
+    .donut{position:relative;width:136px;height:136px;margin:auto}
+    .donut svg{width:136px;height:136px;transform:rotate(-90deg)}
+    .donut circle{fill:none;stroke-width:14}
+    .donut .track{stroke:var(--border)}
+    .donut .arc{stroke:var(--accent);transition:stroke-dasharray .35s ease}
+    .donut-center{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
+    .donut-center strong{font-size:19px}.donut-center small{color:var(--muted);font-size:10px}
+    .spectrum{display:block;width:100%;height:auto}
+    .spectrum-marker{transition:transform .3s ease}
+    .topology{display:block;width:100%;height:auto}
+    .reference-table{width:100%;border-collapse:collapse}
+    .reference-table th,.reference-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+    .reference-table th{color:var(--secondary);font-size:11px;text-transform:uppercase}
+    .drawer-overlay{display:none;position:fixed;inset:0;background:#0006;z-index:20;justify-content:flex-end}
+    .drawer-overlay.open{display:flex}
+    .drawer{width:min(380px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);padding:18px;display:flex;flex-direction:column;gap:16px;box-shadow:0 18px 40px #0002}
+    .drawer-head,.drawer-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .drawer-head{padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .drawer-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--border)}
+    .drawer-group{display:grid;gap:8px}
+    .drawer-group label{display:block}
+    .swatch-row{display:flex;gap:8px}
+    .swatch-row button{flex:1}
+    .switch-row{display:flex;align-items:center;justify-content:space-between}
     footer{margin-top:28px;padding-top:15px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
     .toast{position:fixed;bottom:18px;right:18px;padding:9px 14px;border-radius:8px;background:var(--text);color:var(--surface);font-size:12px;opacity:0;transform:translateY(5px);pointer-events:none;transition:.15s;z-index:10}
     .toast.show{opacity:1;transform:none}
@@ -109,8 +150,10 @@
         <div class="nav-label">Calculators</div>
         <button class="nav-item active" data-tab="power">⚡ Power &amp; Efficiency</button>
         <button class="nav-item" data-tab="cooling">❄ Cooling &amp; Liquid Flow</button>
-        <button class="nav-item" data-tab="ai-rack">▤ AI / GPU Rack Density</button>
+        <button class="nav-item" data-tab="ai-rack">▤ Rack Density &amp; Cluster</button>
         <button class="nav-item" data-tab="ups">▣ UPS &amp; Generator</button>
+        <div class="nav-label">Reference</div>
+        <button class="nav-item" data-tab="standards">▤ Standards &amp; Credits</button>
       </nav>
       <div class="sidebar-foot"><strong>Client-side execution</strong>Preliminary sizing estimates only. No tracking or external requests.</div>
     </aside>
@@ -119,6 +162,7 @@
       <header class="topbar">
         <div><button class="btn menu-btn" id="menu" aria-label="Open navigation">☰</button> <span class="crumb">Calculators / <strong id="crumb">Power &amp; Efficiency</strong></span></div>
         <div class="actions">
+          <button class="btn" id="configure" aria-label="Open configuration">⚙ <span class="hide-sm">Configure</span></button>
           <button class="btn" id="copy"><span class="hide-sm">Copy</span> ⧉</button>
           <button class="btn" id="csv"><span class="hide-sm">Export CSV</span> ⇩</button>
           <button class="btn" id="theme" aria-label="Toggle color theme">◐</button>
@@ -148,16 +192,19 @@
                 <div class="field"><label for="wue">WUE (L / kWh IT)</label><input id="wue" type="number" min="0" step=".05" value="1.10"></div>
                 <div class="field"><label for="gridCarbon">Grid Carbon (kg CO₂e/kWh)</label><input id="gridCarbon" type="number" min="0" step=".01" value=".45"></div>
               </div></div></article>
-            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>8,760 hrs/yr basis</small></div><div class="meter-block"><div class="meter-meta"><span>IT Load: <b id="pItShare">—</b></span><span>Overhead: <b id="pOhShare">—</b></span></div><div class="meter"><span class="primary" id="pItBar"></span><span class="secondary" id="pOhBar"></span></div></div><div class="card-body flush"><table><tbody id="powerRows"></tbody></table></div><div class="note" id="powerNote"></div></article>
+            <div>
+              <article class="card visual-card"><div class="card-head"><h2>Energy Share &amp; PUE Cost Benchmark</h2><small>Annual electricity cost</small></div><div class="card-body"><div class="power-viz"><div class="donut" role="img" aria-label="IT load share donut chart"><svg viewBox="0 0 140 140"><circle class="track" cx="70" cy="70" r="52"></circle><circle class="arc" id="powerArc" cx="70" cy="70" r="52" stroke-dasharray="242 327"></circle></svg><div class="donut-center"><strong id="powerDcie">—</strong><small>IT share (DCiE)</small></div></div><div class="mini-bars" id="powerBench"></div></div></div></article>
+              <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>8,760 hrs/yr basis</small></div><div class="meter-block"><div class="meter-meta"><span>IT Load: <b id="pItShare">—</b></span><span>Overhead: <b id="pOhShare">—</b></span></div><div class="meter"><span class="primary" id="pItBar"></span><span class="secondary" id="pOhBar"></span></div></div><div class="card-body flush"><table><tbody id="powerRows"></tbody></table></div><div class="note" id="powerNote"></div></article>
+            </div>
           </div>
           <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>PUE &amp; DCiE</strong><code>Facility kW = IT kW × PUE</code><code>DCiE = 100 / PUE</code></div><div><strong>Apparent Power &amp; Current</strong><code>kVA = Facility kW / PF</code><code>I = kVA × 1000 / (√3 × V)</code></div><div><strong>Annualized Sustainability</strong><code>kWh/yr = Facility kW × LF × 8760</code><code>CUE = PUE × Grid CO₂e/kWh</code></div></div></details>
         </section>
         <section class="panel" id="panel-cooling">
-          <div class="page-header"><div><h1>Cooling &amp; Liquid Flow</h1><p class="desc">Heat rejection, refrigeration tonnage, air CFM/CMH, and CDU coolant flow rates.</p></div><span class="chip" id="coolChip">Hybrid</span></div>
+          <div class="page-header"><div><h1>Cooling &amp; Liquid Flow</h1><p class="desc">Heat rejection, refrigeration tonnage, altitude-adjusted airflow, and secondary CDU coolant flow rates.</p></div><span class="chip" id="coolChip">Hybrid</span></div>
           <div class="stats">
             <div class="stat"><div class="stat-label">Total Heat Load</div><div class="stat-value" id="cKw">—</div><div class="stat-sub" id="cBtu">—</div></div>
             <div class="stat"><div class="stat-label">Cooling Tonnage</div><div class="stat-value" id="cTons">—</div><div class="stat-sub">1 RT = 3.517 kW</div></div>
-            <div class="stat"><div class="stat-label">Required Airflow</div><div class="stat-value" id="cCfm">—</div><div class="stat-sub" id="cCmh">—</div></div>
+            <div class="stat"><div class="stat-label">Site Airflow</div><div class="stat-value" id="cCfm">—</div><div class="stat-sub" id="cCmh">—</div></div>
             <div class="stat"><div class="stat-label">Liquid Loop Flow</div><div class="stat-value" id="cLpm">—</div><div class="stat-sub" id="cGpm">—</div></div>
           </div>
           <div class="workspace">
@@ -169,12 +216,16 @@
                 <div class="field full"><label for="liquidPct">Liquid Capture Ratio <small id="splitHint">60% liquid / 40% air</small></label><input id="liquidPct" type="range" min="0" max="100" step="5" value="60"></div>
                 <div class="field"><label for="airDt">Air Delta-T (ΔT)</label><input id="airDt" type="number" min=".5" max="35" step=".5" value="10"></div>
                 <div class="field"><label for="airUnit">Air ΔT Unit</label><select id="airUnit"><option value="C">°C</option><option value="F">°F</option></select></div>
+                <div class="field"><label for="elevation">Site Elevation (<span id="elevationUnit">m</span>)</label><input id="elevation" type="number" min="0" max="4000" step="50" value="0"></div>
                 <div class="field"><label for="liquidDt">Coolant ΔT (°C)</label><input id="liquidDt" type="number" min=".5" max="20" step=".5" value="5"></div>
-                <div class="field"><label for="fluid">Secondary Loop Fluid</label><select id="fluid"><option value="water">Treated Water (4.17)</option><option value="pg25">PG25 Glycol (4.00)</option></select></div>
+                <div class="field full"><label for="fluid">Secondary Loop Fluid (ρ·cp, kJ/L·K)</label><select id="fluid"><option value="water">Treated Water (4.17)</option><option value="pg25">PG25 Glycol (4.00)</option><option value="pg30">PG30 Glycol (3.93)</option></select></div>
               </div></div></article>
-            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>ASHRAE thermal basis</small></div><div class="meter-block"><div class="meter-meta"><span>Air: <b id="cAirShare">—</b></span><span>Liquid: <b id="cLiqShare">—</b></span></div><div class="meter"><span class="secondary" id="cAirBar"></span><span class="primary" id="cLiqBar"></span></div></div><div class="card-body flush"><table><tbody id="coolRows"></tbody></table></div><div class="note" id="coolNote"></div></article>
+            <div>
+              <article class="card visual-card"><div class="card-head"><h2>Thermal Split &amp; Elevation Impact</h2><small id="densityReadout">Air density: 100%</small></div><div class="meter-block"><div class="meter-meta"><span>Air: <b id="cAirShare">—</b></span><span>Liquid: <b id="cLiqShare">—</b></span></div><div class="meter"><span class="secondary" id="cAirBar"></span><span class="primary" id="cLiqBar"></span></div></div><div class="card-body"><div class="mini-bars" id="altitudeBars"></div></div></article>
+              <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>ASHRAE sensible heat basis</small></div><div class="card-body flush"><table><tbody id="coolRows"></tbody></table></div><div class="note" id="coolNote"></div></article>
+            </div>
           </div>
-          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Heat Conversion</strong><code>BTU/hr = kW × 3,412.14</code><code>Tons (RT) = kW / 3.51685</code></div><div><strong>Airflow</strong><code>CFM = 3,159.4 × Air_kW / ΔT_F</code><code>CMH = CFM × 1.69901</code></div><div><strong>Liquid Flow</strong><code>LPM = Liq_kW × 60 / (ρ·cp × ΔT_C)</code><code>GPM = LPM / 3.78541</code></div></div></details>
+          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Heat Conversion</strong><code>BTU/hr = kW × 3,412.14</code><code>Tons (RT) = kW / 3.51685</code></div><div><strong>ASHRAE Sensible Airflow + ICAO Density</strong><code>CFM = (3,412.14 × Air_kW) / (1.08 × ΔT_F × ρ/ρ₀)</code><code>ρ/ρ₀ = (1 − 2.25577e−5 × h)^4.25588</code></div><div><strong>Liquid Flow</strong><code>LPM = Liq_kW × 60 / (ρ·cp × ΔT_C)</code><code>GPM = LPM / 3.78541</code></div></div></details>
         </section>
         <section class="panel" id="panel-ai-rack">
           <div class="page-header"><div><h1>AI / GPU Rack Density</h1><p class="desc">Node and rack power, cluster demand, footprint, and cooling tier guidance.</p></div><span class="chip warn" id="aiChip">Direct-to-Chip</span></div>
@@ -186,23 +237,31 @@
           </div>
           <div class="workspace">
             <article class="card"><div class="card-head"><h2>Parameters</h2></div><div class="card-body">
-              <div class="presets" role="group" aria-label="Hardware presets"><button data-gpu="h100">H100 HGX</button><button class="active" data-gpu="b200">B200 HGX</button><button data-gpu="gb200">GB200 NVL72</button><button data-gpu="cpu">CPU Rack</button></div>
+              <div class="presets" role="group" aria-label="Vendor-neutral rack archetypes"><button data-gpu="air10">Enterprise Air</button><button data-gpu="air20">High-Density Air</button><button class="active" data-gpu="hybrid">Accelerated Hybrid</button><button data-gpu="liquid">Rack-Scale Liquid</button></div>
               <div class="fields">
-                <div class="field"><label for="gpusNode">GPUs per Node</label><input id="gpusNode" type="number" min="0" step="1" value="8"></div>
-                <div class="field"><label for="gpuTdp">TDP per GPU (W)</label><input id="gpuTdp" type="number" min="0" step="10" value="1000"></div>
-                <div class="field"><label for="nodeOh">Non-GPU Overhead (kW/node)</label><input id="nodeOh" type="number" min="0" step=".1" value="3"></div>
+                <div class="field"><label for="gpusNode">Accelerators / Compute Units per Node</label><input id="gpusNode" type="number" min="0" step="1" value="8"></div>
+                <div class="field"><label for="gpuTdp">TDP per Unit (W)</label><input id="gpuTdp" type="number" min="0" step="10" value="1000"></div>
+                <div class="field"><label for="nodeOh">Host / Memory / NIC / PSU (kW/node)</label><input id="nodeOh" type="number" min="0" step=".1" value="3.2"></div>
                 <div class="field"><label for="nodesRack">Nodes per Rack</label><input id="nodesRack" type="number" min="1" step="1" value="4"></div>
                 <div class="field"><label for="rackCount">Total Racks</label><input id="rackCount" type="number" min="1" step="1" value="32"></div>
                 <div class="field"><label for="aiPue">Cluster PUE</label><input id="aiPue" type="number" min="1" max="3" step=".01" value="1.20"></div>
-                <div class="field"><label for="sqftRack">White Space / Rack (sq ft)</label><input id="sqftRack" type="number" min="10" max="120" value="30"></div>
+                <div class="field"><label for="sqftRack">White Space / Rack (<span id="rackAreaUnit">m²</span>)</label><input id="sqftRack" type="number" min="1" max="15" step=".1" value="2.8"></div>
                 <div class="field"><label for="homeKwh">Household Benchmark</label><select id="homeKwh"><option value="10500">US (~10,500 kWh/yr)</option><option value="3500">EU (~3,500 kWh/yr)</option><option value="1250">India (~1,250 kWh/yr)</option></select></div>
               </div></div></article>
-            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>Nameplate 100% load</small></div><div class="card-body flush"><table><tbody id="aiRows"></tbody></table></div><div class="note" id="aiNote"></div></article>
+            <div>
+              <article class="card visual-card"><div class="card-head"><h2>Cooling Architecture Spectrum</h2><small>0–150+ kW/rack</small></div><div class="card-body"><svg class="spectrum" viewBox="0 0 600 92" role="img" aria-label="Cooling architecture guidance by rack density">
+                <rect x="20" y="34" width="74.6" height="16" rx="4" fill="var(--subtle)" stroke="var(--border-strong)"/><rect x="94.6" y="34" width="74.6" height="16" fill="var(--ok-bg)" stroke="var(--ok)"/><rect x="169.2" y="34" width="224" height="16" fill="var(--warn-bg)" stroke="var(--warn)"/><rect x="393.2" y="34" width="186.8" height="16" rx="4" fill="var(--risk-bg)" stroke="var(--risk)"/>
+                <text x="57" y="68" text-anchor="middle" font-size="10" fill="var(--secondary)">Air</text><text x="132" y="68" text-anchor="middle" font-size="10" fill="var(--secondary)">RDHx</text><text x="281" y="68" text-anchor="middle" font-size="10" fill="var(--secondary)">Direct-to-Chip</text><text x="486" y="68" text-anchor="middle" font-size="10" fill="var(--secondary)">Rack Liquid</text>
+                <text x="20" y="85" font-size="9" fill="var(--muted)">0</text><text x="94.6" y="85" text-anchor="middle" font-size="9" fill="var(--muted)">20</text><text x="169.2" y="85" text-anchor="middle" font-size="9" fill="var(--muted)">40</text><text x="393.2" y="85" text-anchor="middle" font-size="9" fill="var(--muted)">100</text><text x="580" y="85" text-anchor="end" font-size="9" fill="var(--muted)">150 kW</text>
+                <g id="rackMarker" class="spectrum-marker" transform="translate(188 0)"><line y1="22" y2="54" stroke="var(--accent)" stroke-width="2.5"/><circle cy="42" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/><rect x="-32" y="2" width="64" height="19" rx="4" fill="var(--text)"/><text id="rackMarkerLabel" y="15" text-anchor="middle" font-size="10" font-weight="600" fill="var(--surface)">44.8 kW</text></g>
+              </svg></div></article>
+              <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>Nameplate 100% load</small></div><div class="card-body flush"><table><tbody id="aiRows"></tbody></table></div><div class="note" id="aiNote"></div></article>
+            </div>
           </div>
           <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Node &amp; Rack Power</strong><code>Node kW = (GPUs × TDP / 1000) + OH</code><code>Rack kW = Node kW × Nodes/Rack</code></div><div><strong>Cluster Envelope</strong><code>IT MW = Rack kW × Racks / 1000</code><code>Facility MW = IT MW × PUE</code></div><div><strong>Cooling Tier Thresholds</strong><code>≤20: Air | 20–40: RDHx</code><code>40–100: DTC | &gt;100: Rack Liquid</code></div></div></details>
         </section>
         <section class="panel" id="panel-ups">
-          <div class="page-header"><div><h1>UPS &amp; Generator Backup</h1><p class="desc">Redundancy topology, battery energy/current, generator kVA, and diesel autonomy.</p></div><span class="chip" id="upsChip">N+1</span></div>
+          <div class="page-header"><div><h1>UPS &amp; Generator Backup</h1><p class="desc">N / N+1 / 2N topology, temperature-adjusted battery screening, and generator duty classification.</p></div><span class="chip" id="upsChip">N+1 · DCP</span></div>
           <div class="stats">
             <div class="stat"><div class="stat-label">Installed UPS</div><div class="stat-value" id="uTotal">—</div><div class="stat-sub" id="uModules">—</div></div>
             <div class="stat"><div class="stat-label">Battery Energy</div><div class="stat-value" id="uBattery">—</div><div class="stat-sub" id="uAh">—</div></div>
@@ -217,20 +276,52 @@
               <div class="field"><label for="topology">Topology</label><select id="topology"><option value="N">N (Single Path)</option><option value="N+1" selected>N+1 (Parallel)</option><option value="2N">2N (Dual Path)</option></select></div>
               <div class="field"><label for="baseN">Base Modules (N)</label><input id="baseN" type="number" min="1" max="20" value="4"></div>
               <div class="field"><label for="runtime">Battery Runtime (min)</label><input id="runtime" type="number" min="1" max="240" value="10"></div>
-              <div class="field"><label for="dod">Battery Chemistry</label><select id="dod"><option value=".8">VRLA (80% DoD)</option><option value=".9">Lithium-Ion (90% DoD)</option></select></div>
+              <div class="field"><label for="dod">Battery Chemistry (DoD)</label><select id="dod"><option value="vrla">VRLA Lead-Acid (80% DoD)</option><option value="liion">Lithium-Ion (90% DoD)</option></select></div>
+              <div class="field"><label for="batteryTemp">Battery Temperature (IEEE 485 TCF)</label><select id="batteryTemp"><option value=".96">30°C (0.96)</option><option value="1" selected>25°C (1.00)</option><option value="1.04">20°C (1.04)</option><option value="1.11">15°C (1.11)</option><option value="1.19">10°C (1.19)</option><option value="1.30">5°C (1.30)</option></select></div>
               <div class="field"><label for="dcVolt">DC Bus Voltage (V)</label><input id="dcVolt" type="number" min="24" max="800" step="12" value="480"></div>
+              <div class="field"><label for="genDuty">Generator Duty Class</label><select id="genDuty"><option value="DCP" selected>DCP — Data Center Power</option><option value="ESP">ESP — Emergency Standby</option><option value="PRP">PRP — Prime Power</option></select></div>
               <div class="field"><label for="genPue">Site PUE (Gen Load)</label><input id="genPue" type="number" min="1" max="3" step=".05" value="1.35"></div>
               <div class="field"><label for="genMargin">Gen Margin (%)</label><input id="genMargin" type="number" min="0" max="60" step="5" value="25"></div>
               <div class="field"><label for="genPf">Generator PF</label><input id="genPf" type="number" min=".7" max="1" step=".05" value=".80"></div>
               <div class="field"><label for="tank">Fuel Tank (Liters)</label><input id="tank" type="number" min="0" step="500" value="20000"></div>
             </div></div></article>
-            <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>1.25× aging factor</small></div><div class="card-body flush"><table><tbody id="upsRows"></tbody></table></div><div class="note" id="upsNote"></div></article>
+            <div>
+              <article class="card visual-card"><div class="card-head"><h2>Live Power Path Schematic</h2><small id="topologyCaption">Parallel redundant bus</small></div><div class="card-body"><svg class="topology" id="topologySvg" viewBox="0 0 560 156" role="img" aria-label="UPS redundancy power path diagram"></svg></div></article>
+              <article class="card"><div class="card-head"><h2>Output Sheet</h2><small>IEEE 485 aging: 1.25×</small></div><div class="card-body flush"><table><tbody id="upsRows"></tbody></table></div><div class="note" id="upsNote"></div></article>
+            </div>
           </div>
-          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Redundancy</strong><code>Crit kVA = IT kW / UPS PF</code><code>N+1 = (N+1) × (Crit/N) | 2N = 2 × Crit</code></div><div><strong>Battery Bank</strong><code>DC kW = IT kW / Efficiency</code><code>kWh = DC kW × (min/60) × 1.25 / DoD</code></div><div><strong>Generator &amp; Fuel</strong><code>kVA = IT × PUE × (1+Margin) / Gen PF</code><code>Diesel ≈ Facility kW × 0.27 L/kWh</code></div></div></details>
+          <details class="accordion"><summary>Calculation Formulas</summary><div class="formula"><div><strong>Redundancy</strong><code>Crit kVA = IT kW / UPS PF</code><code>N+1 = (N+1) × (Crit/N) | 2N = 2 × Crit</code></div><div><strong>Battery Bank (IEEE 485 screening)</strong><code>DC kW = IT kW / Efficiency</code><code>kWh = DC kW × min/60 × 1.25 × TCF / DoD</code></div><div><strong>Generator &amp; Fuel</strong><code>kVA = IT × PUE × (1+Margin) / Gen PF</code><code>Diesel ≈ Facility kW × 0.27 L/kWh</code></div></div></details>
+        </section>
+        <section class="panel" id="panel-standards">
+          <div class="page-header"><div><h1>Standards &amp; Credits</h1><p class="desc">Formula traceability, assumptions, and limitations for preliminary screening.</p></div><span class="chip ok">Vendor-Neutral</span></div>
+          <article class="card"><div class="card-head"><h2>Standards Traceability</h2><small>Confirm editions and local adoption for project use</small></div><div class="card-body flush" style="overflow-x:auto">
+            <table class="reference-table"><thead><tr><th>Topic</th><th>Reference basis</th><th>India adoption</th><th>Boundary / limitation</th></tr></thead><tbody>
+              <tr><td><strong>PUE / DCiE</strong></td><td>ISO/IEC 30134-2:2026</td><td>IS/ISO/IEC 30134-2</td><td>Design estimate only; operational PUE requires defined metering boundaries and reporting-period energy data.</td></tr>
+              <tr><td><strong>WUE / CUE</strong></td><td>ISO/IEC 30134-9:2022 / 30134-8:2022</td><td>IS/ISO/IEC 30134 Parts 9 / 8</td><td>Simplified site water and grid-electricity emissions estimates; indirect water and onsite fuel emissions excluded.</td></tr>
+              <tr><td><strong>Air cooling</strong></td><td>ASHRAE Fundamentals; ICAO Standard Atmosphere</td><td>—</td><td>Sensible-load estimate corrected for standard-atmosphere density only; humidity, latent load, fan curves, and pressure loss excluded.</td></tr>
+              <tr><td><strong>Liquid cooling</strong></td><td>ASHRAE TC 9.9 guidance</td><td>—</td><td>Approximate fluid heat capacities. Verify temperature-dependent fluid properties, pump curves, and pressure drops.</td></tr>
+              <tr><td><strong>UPS topology</strong></td><td>IEC 62040-3:2021; ISO/IEC 22237-3:2021</td><td>IS/ISO/IEC 22237-3</td><td>Conceptual N / N+1 / 2N capacity only; no fault, selectivity, or single-point-of-failure analysis.</td></tr>
+              <tr><td><strong>Battery screening</strong></td><td>IEEE Std 485</td><td>—</td><td>1.25× aging and selected lead-acid temperature correction are screening factors, not a duty-cycle cell sizing calculation. Li-ion correction is not applied.</td></tr>
+              <tr><td><strong>Generator duty</strong></td><td>ISO 8528-1:2018</td><td>—</td><td>Duty label only; site derating, load steps, transient response, and fuel burn require OEM data and project conditions.</td></tr>
+              <tr><td><strong>Conversions</strong></td><td>NIST SP 811 / SI</td><td>—</td><td>Standard engineering unit conversions; verify the governing project convention.</td></tr>
+            </tbody></table>
+          </div><div class="note">This tool supports preliminary Basis of Design exploration only. It is not a substitute for OEM data, detailed electrical or thermal studies, applicable codes, or review by a qualified professional engineer.</div></article>
+          <article class="card" style="margin-top:16px"><div class="card-head"><h2>Acknowledgements &amp; Scope</h2></div><div class="card-body"><p>References include ISO/IEC data-center KPIs, ASHRAE thermal engineering, IEC UPS classification, IEEE stationary battery guidance, ISO generator ratings, NIST conversions, and ICAO standard atmosphere. Built as zero-dependency HTML, CSS, SVG, and JavaScript; all calculations run in the browser without tracking or external requests.</p></div></article>
         </section>
         <footer><span>Preliminary estimates — confirm final specifications with OEM datasheets and qualified engineers.</span><span>Static HTML · GitHub Pages ready</span></footer>
       </main>
     </div>
+  </div>
+  <div class="drawer-overlay" id="configOverlay" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="configTitle">
+      <div class="drawer-head"><h2 id="configTitle">Configuration</h2><button class="btn" id="closeConfig" aria-label="Close configuration">×</button></div>
+      <div class="drawer-group"><strong>Unit system</strong><small>Elevation, air ΔT, and rack footprint display units.</small><div class="swatch-row"><button class="btn active" data-units="metric">Metric (SI)</button><button class="btn" data-units="imperial">Imperial</button></div></div>
+      <div class="drawer-group"><strong>Default currency</strong><select id="defaultCurrency"><option value="USD">USD ($)</option><option value="INR">INR (₹)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option></select></div>
+      <div class="drawer-group"><strong>Accent palette</strong><div class="swatch-row"><button class="btn" data-accent-choice="blue">Blue</button><button class="btn" data-accent-choice="slate">Slate</button><button class="btn" data-accent-choice="teal">Teal</button></div></div>
+      <label class="switch-row" for="syncLoad">Sync Power load &amp; PUE to other modules<input id="syncLoad" type="checkbox" checked></label>
+      <label class="switch-row" for="reducedMotion">Reduced motion<input id="reducedMotion" type="checkbox"></label>
+      <div class="drawer-foot"><button class="btn" id="resetConfig">Reset defaults</button><button class="btn" id="doneConfig">Done</button></div>
+    </aside>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
@@ -244,10 +335,52 @@
       const fmt = (n, digits = 1) => Number.isFinite(n)
         ? n.toLocaleString("en-US", {minimumFractionDigits:digits, maximumFractionDigits:digits}) : "—";
       const fmt0 = n => Number.isFinite(n) ? Math.round(n).toLocaleString("en-US") : "—";
-      const labels = {power:"Power & Efficiency",cooling:"Cooling & Liquid Flow","ai-rack":"AI / GPU Rack Density",ups:"UPS & Generator"};
+      const labels = {power:"Power & Efficiency",cooling:"Cooling & Liquid Flow","ai-rack":"Rack Density & Cluster",ups:"UPS & Generator",standards:"Standards & Credits"};
       let active = "power", latest = {title:"", rows:[]}, toastTimer;
+      const animatedValues=new WeakMap();
       const currencySymbol = {USD:"$",INR:"₹",EUR:"€",GBP:"£"};
+      const defaults = {units:"metric",currency:"USD",accent:"blue",sync:true,reducedMotion:false};
+      let config = {...defaults};
+      try { config = {...defaults,...JSON.parse(localStorage.getItem("dcsb:cfg") || "{}")}; } catch {}
+      function saveConfig() {
+        try { localStorage.setItem("dcsb:cfg",JSON.stringify(config)); } catch {}
+      }
+      function applyConfig() {
+        document.documentElement.dataset.accent = ["blue","slate","teal"].includes(config.accent) ? config.accent : "blue";
+        document.documentElement.classList.toggle("reduced-motion",!!config.reducedMotion);
+        $("defaultCurrency").value = config.currency;
+        $("syncLoad").checked = !!config.sync;
+        $("reducedMotion").checked = !!config.reducedMotion;
+        $("currency").value = config.currency;
+        $("elevationUnit").textContent = config.units === "imperial" ? "ft" : "m";
+        document.querySelectorAll("[data-units]").forEach(b=>b.classList.toggle("active",b.dataset.units===config.units));
+        document.querySelectorAll("[data-accent-choice]").forEach(b=>b.classList.toggle("active",b.dataset.accentChoice===config.accent));
+      }
+      applyConfig();
+      if(config.units==="imperial"){
+        $("airDt").value=18;$("airUnit").value="F";$("sqftRack").value=30.1;
+      }
       function setText(id, text) { $(id).textContent = text; }
+      function setAnimated(id,value,formatter){
+        const el=$(id);
+        const reduce=config.reducedMotion||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const previous=animatedValues.get(el);
+        if(!Number.isFinite(value)||reduce){el.textContent=formatter(value);animatedValues.set(el,{value});return}
+        if(previous?.frame)cancelAnimationFrame(previous.frame);
+        if(!previous||!Number.isFinite(previous.value)||Math.abs(previous.value-value)<.001){
+          el.textContent=formatter(value);animatedValues.set(el,{value});return;
+        }
+        const start=previous.value,started=performance.now(),duration=220;
+        function tick(now){
+          const progress=Math.min(1,(now-started)/duration),eased=1-Math.pow(1-progress,3);
+          const current=start+(value-start)*eased;
+          el.textContent=formatter(current);
+          if(progress<1){
+            const frame=requestAnimationFrame(tick);animatedValues.set(el,{value:current,frame});
+          }else animatedValues.set(el,{value});
+        }
+        const frame=requestAnimationFrame(tick);animatedValues.set(el,{value:start,frame});
+      }
       function chip(id, text, tone = "") { $(id).textContent = text; $(id).className = `chip${tone ? ` ${tone}` : ""}`; }
       function setRows(id, rows, title) {
         const body = $(id);
@@ -272,12 +405,18 @@
         const facility = it*pue, overhead = facility-it, dcie=100/pue, kva=facility/pf;
         const amps=kva*1000/(Math.sqrt(3)*volts), annualIt=it*lf*8760, annual=facility*lf*8760;
         const mwh=annual/1000, cost=annual*rate, water=annualIt*wue/1000, co2=annual*carbon/1000;
-        setText("pFacility",facility>=10000?`${fmt(facility/1000,2)} MW`:`${fmt0(facility)} kW`);
+        setAnimated("pFacility",facility, v=>v>=10000?`${fmt(v/1000,2)} MW`:`${fmt0(v)} kW`);
         setText("pOverhead",`Overhead: ${fmt0(overhead)} kW · DCiE ${fmt(dcie)}%`);
-        setText("pKva",`${fmt0(kva)} kVA`); setText("pAmps",`${fmt0(amps)} A @ ${volts}V 3-ph`);
-        setText("pMwh",mwh>=1000?`${fmt(mwh/1000,2)} GWh`:`${fmt0(mwh)} MWh`);
-        setText("pCost",`${sym}${fmt0(cost)} / yr`); setText("pCue",`${fmt(pue*carbon,2)} kg/kWh`);
+        setAnimated("pKva",kva,v=>`${fmt0(v)} kVA`); setText("pAmps",`${fmt0(amps)} A @ ${volts}V 3-ph`);
+        setAnimated("pMwh",mwh,v=>v>=1000?`${fmt(v/1000,2)} GWh`:`${fmt0(v)} MWh`);
+        setText("pCost",`${sym}${fmt0(cost)} / yr`); setAnimated("pCue",pue*carbon,v=>`${fmt(v,2)} kg/kWh`);
         setText("pCarbon",`${fmt0(co2)} tCO₂e / yr`);
+        const circumference=2*Math.PI*52, itShare=clamp(1/pue,0,1);
+        $("powerArc").setAttribute("stroke-dasharray",`${(circumference*itShare).toFixed(1)} ${circumference.toFixed(1)}`);
+        setText("powerDcie",`${fmt(dcie)}%`);
+        const benchmarks=[1.15,1.3,1.5,1.8,pue].map((value,index)=>({value,label:index===4?`Design ${value.toFixed(2)}`:`PUE ${value.toFixed(2)}`,active:index===4}));
+        const maxCost=Math.max(1,...benchmarks.map(x=>annualIt*x.value*rate));
+        $("powerBench").innerHTML=benchmarks.map(x=>`<div class="mini-bar"><span>${x.label}</span><div class="mini-track"><div class="mini-fill${x.active?" active":""}" style="width:${Math.max(4,annualIt*x.value*rate/maxCost*100)}%"></div></div><span class="mini-value">${sym}${fmt0(annualIt*x.value*rate)}</span></div>`).join("");
         setText("pItShare",`${fmt(dcie)}%`); setText("pOhShare",`${fmt(100-dcie)}%`);
         $("pItBar").style.width=`${clamp(dcie,0,100)}%`; $("pOhBar").style.width=`${clamp(100-dcie,0,100)}%`;
         chip("powerChip",pue<=1.2?"Hyperscale":pue<=1.4?"Efficient":pue<=1.65?"Average":"Legacy",pue<=1.4?"ok":pue<=1.65?"warn":"risk");
@@ -294,80 +433,135 @@
         const it=Math.max(0,val("coolLoad")), total=it*(1+Math.max(0,val("miscHeat"))/100);
         const pct=clamp(val("liquidPct"),0,100), liquid=total*pct/100, air=total-liquid;
         const airDt=Math.max(.5,val("airDt",10)) * ($("airUnit").value==="C"?1.8:1);
-        const liqDt=Math.max(.5,val("liquidDt",5)), cp=$("fluid").value==="water"?4.17:4;
-        const cfm=air>0?3159.39*air/airDt:0, cmh=cfm*1.69901;
+        const liqDt=Math.max(.5,val("liquidDt",5));
+        const cp={water:4.17,pg25:4,pg30:3.93}[$("fluid").value] || 4.17;
+        const elevationInput=Math.max(0,val("elevation"));
+        const elevationM=clamp(config.units==="imperial"?elevationInput/3.28084:elevationInput,0,4000);
+        const density=Math.pow(1-2.25577e-5*elevationM,4.25588);
+        const cfmSea=air>0?3412.14*air/(1.08*airDt):0;
+        const cfm=cfmSea/density, cmh=cfm*1.69901;
         const lpm=liquid>0?liquid*60/(cp*liqDt):0, gpm=lpm/3.78541;
         setText("splitHint",`${pct}% liquid / ${100-pct}% air`);
-        setText("cKw",`${fmt0(total)} kW`);setText("cBtu",`${fmt0(total*3412.14)} BTU/hr`);
-        setText("cTons",`${fmt(total/3.51685)} RT`);setText("cCfm",`${fmt0(cfm)} CFM`);
-        setText("cCmh",`${fmt0(cmh)} m³/h`);setText("cLpm",`${fmt0(lpm)} LPM`);setText("cGpm",`${fmt(gpm)} GPM`);
+        setText("densityReadout",`Air density: ${fmt(density*100)}%`);
+        setAnimated("cKw",total,v=>`${fmt0(v)} kW`);setText("cBtu",`${fmt0(total*3412.14)} BTU/hr`);
+        setAnimated("cTons",total/3.51685,v=>`${fmt(v)} RT`);setAnimated("cCfm",cfm,v=>`${fmt0(v)} CFM`);
+        setText("cCmh",`${fmt0(cmh)} m³/h · ${elevationM>0?`+${fmt((1/density-1)*100)}% altitude`:"sea level"}`);
+        setAnimated("cLpm",lpm,v=>`${fmt0(v)} LPM`);setText("cGpm",`${fmt(gpm)} GPM`);
         setText("cAirShare",`${fmt0(air)} kW (${100-pct}%)`);setText("cLiqShare",`${fmt0(liquid)} kW (${pct}%)`);
         $("cAirBar").style.width=`${100-pct}%`; $("cLiqBar").style.width=`${pct}%`;
+        const maxCfm=Math.max(cfmSea,cfm,1);
+        $("altitudeBars").innerHTML=air>0
+          ? `<div class="mini-bar"><span>Sea level</span><div class="mini-track"><div class="mini-fill" style="width:${cfmSea/maxCfm*100}%"></div></div><span class="mini-value">${fmt0(cfmSea)} CFM</span></div><div class="mini-bar"><span>Site</span><div class="mini-track"><div class="mini-fill active" style="width:${cfm/maxCfm*100}%"></div></div><span class="mini-value">${fmt0(cfm)} CFM</span></div><small>Elevation ${fmt0(config.units==="imperial"?elevationM*3.28084:elevationM)} ${config.units==="imperial"?"ft":"m"} · density ${fmt(density*100)}% of sea level.</small>`
+          : `<small>100% liquid capture selected — no sensible IT airflow is calculated.</small>`;
         chip("coolChip",pct===0?"Air Cooled":pct<60?"Hybrid":"Liquid Dominant",pct===0?"":pct<60?"warn":"ok");
         $("coolNote").innerHTML=pct>0?`Minimum CDU secondary loop capacity: <strong>${fmt0(liquid)} kW</strong> at <strong>${fmt0(lpm)} LPM (${fmt(gpm)} GPM)</strong> with ΔT = ${fmt(liqDt)}°C.`:`All-air configuration: verify CRAC/CRAH capacity for <strong>${fmt0(cfm)} CFM</strong>.`;
         setRows("coolRows",[
           ["IT Heat Load",fmt(it),"kW"],["Total Heat Load (incl. misc.)",fmt(total),"kW"],["Heat Rejection",fmt0(total*3412.14),"BTU/hr"],
-          ["Refrigeration Tonnage",fmt(total/3.51685),"RT"],["Air-Side Load",fmt(air),"kW"],["Required Airflow (CFM)",fmt0(cfm),"CFM"],
-          ["Required Airflow (CMH)",fmt0(cmh),"m³/h"],["Liquid-Side Load",fmt(liquid),"kW"],["CDU Flow Rate (LPM)",fmt(lpm),"LPM"],["CDU Flow Rate (GPM)",fmt(gpm),"GPM"]
+          ["Refrigeration Tonnage",fmt(total/3.51685),"RT"],["Site Elevation",fmt(config.units==="imperial"?elevationM*3.28084:elevationM),config.units==="imperial"?"ft":"m"],["Air Density Ratio",fmt(density*100),"%"],
+          ["Airflow at Sea Level",fmt0(cfmSea),"CFM"],["Site Airflow (altitude-adjusted)",fmt0(cfm),"CFM"],
+          ["Site Airflow (metric)",fmt0(cmh),"m³/h"],["Air-Side Load",fmt(air),"kW"],
+          ["Liquid-Side Load",fmt(liquid),"kW"],["CDU Flow Rate (LPM)",fmt(lpm),"LPM"],["CDU Flow Rate (GPM)",fmt(gpm),"GPM"]
         ],labels.cooling);
       }
       const gpuPresets={
-        h100:{gpus:8,tdp:700,oh:2.2,nodes:4,racks:32,pue:1.25},
-        b200:{gpus:8,tdp:1000,oh:3,nodes:4,racks:32,pue:1.2},
-        gb200:{gpus:72,tdp:1400,oh:19.2,nodes:1,racks:16,pue:1.15},
-        cpu:{gpus:0,tdp:0,oh:.45,nodes:24,racks:20,pue:1.45}
+        air10:{gpus:0,tdp:0,oh:.42,nodes:24,racks:20,pue:1.45},
+        air20:{gpus:2,tdp:350,oh:.9,nodes:12,racks:24,pue:1.35},
+        hybrid:{gpus:8,tdp:1000,oh:3.2,nodes:4,racks:32,pue:1.2},
+        liquid:{gpus:72,tdp:1400,oh:19.2,nodes:1,racks:16,pue:1.15}
       };
       function recalcAi() {
         const gpus=Math.max(0,val("gpusNode")), tdp=Math.max(0,val("gpuTdp")), oh=Math.max(0,val("nodeOh"));
         const nodes=Math.max(1,val("nodesRack",1)), racks=Math.max(1,val("rackCount",1)), pue=Math.max(1,val("aiPue",1));
         const nodeKw=gpus*tdp/1000+oh, rackKw=nodeKw*nodes, totalGpus=gpus*nodes*racks, it=rackKw*racks, fac=it*pue;
-        const annual=fac*8760, gwh=annual/1e6, sqft=racks*Math.max(1,val("sqftRack",30)), sqm=sqft*.092903;
-        setText("aRack",`${fmt(rackKw)} kW`);setText("aNode",`${fmt(nodeKw,2)} kW / node`);
-        setText("aIt",it>=1000?`${fmt(it/1000,2)} MW`:`${fmt0(it)} kW`);setText("aGpus",`${fmt0(totalGpus)} GPUs total`);
-        setText("aFacility",fac>=1000?`${fmt(fac/1000,2)} MW`:`${fmt0(fac)} kW`);setText("aGwh",`${fmt(gwh,2)} GWh / yr`);
-        setText("aSqft",`${fmt0(sqft)} sq ft`);setText("aSqm",`${fmt0(sqm)} m²`);
+        const annual=fac*8760, gwh=annual/1e6;
+        const areaPerRack= Math.max(.5,val("sqftRack",2.8));
+        const sqmPerRack=config.units==="imperial"?areaPerRack/10.7639:areaPerRack;
+        const sqm=racks*sqmPerRack, sqft=sqm*10.7639;
+        setAnimated("aRack",rackKw,v=>`${fmt(v)} kW`);setText("aNode",`${fmt(nodeKw,2)} kW / node`);
+        setAnimated("aIt",it,v=>v>=1000?`${fmt(v/1000,2)} MW`:`${fmt0(v)} kW`);setText("aGpus",`${fmt0(totalGpus)} compute units`);
+        setAnimated("aFacility",fac,v=>v>=1000?`${fmt(v/1000,2)} MW`:`${fmt0(v)} kW`);setText("aGwh",`${fmt(gwh,2)} GWh / yr`);
+        setText("aSqft",config.units==="imperial"?`${fmt0(sqft)} sq ft`:`${fmt(sqm)} m²`);
+        setText("aSqm",config.units==="imperial"?`${fmt0(sqm)} m²`:`${fmt0(sqft)} sq ft`);
         let tier,note,tone;
         if(rackKw<=20){tier="Air Cooling";tone="ok";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, standard containment air cooling is viable.`}
         else if(rackKw<=40){tier="RDHx / Hybrid";tone="warn";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, use rear-door heat exchangers or in-row cooling.`}
         else if(rackKw<=100){tier="Direct-to-Chip";tone="warn";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, direct-to-chip liquid cooling with CDUs is recommended.`}
         else{tier="Rack Liquid";tone="risk";note=`At <strong>${fmt(rackKw)} kW/rack</strong>, rack-scale liquid cooling or immersion is indicated.`}
         chip("aiChip",tier,tone);$("aiNote").innerHTML=note;
+        const markerX=20+clamp(rackKw,0,150)/150*560;
+        $("rackMarker").setAttribute("transform",`translate(${markerX.toFixed(1)} 0)`);
+        setText("rackMarkerLabel",`${fmt(rackKw)} kW`);
         const home=Math.max(1,val("homeKwh",10500));
         setRows("aiRows",[
           ["Node Power",fmt(nodeKw,2),"kW"],["Rack Power Density",fmt(rackKw),"kW/rack"],["Total Racks",fmt0(racks),"racks"],
-          ["Total Accelerators",fmt0(totalGpus),"GPUs"],["Total IT Load",fmt(it/1000,3),"MW"],["Total Facility Load",fmt(fac/1000,3),"MW"],
-          ["Recommended Cooling Tier",tier,""],["White Space Footprint",`${fmt0(sqft)} (${fmt0(sqm)} m²)`,"sq ft"],
+          ["Total Compute Units",fmt0(totalGpus),"units"],["Total IT Load",fmt(it/1000,3),"MW"],["Total Facility Load",fmt(fac/1000,3),"MW"],
+          ["Recommended Cooling Tier",tier,""],["White Space Footprint",`${fmt(config.units==="imperial"?sqft:sqm)} ${config.units==="imperial"?"sq ft":"m²"}`,""],
           ["Annual Energy (100% load)",fmt(gwh,2),"GWh/yr"],["Equivalent Households",fmt0(annual/home),"homes/yr"]
         ],labels["ai-rack"]);
       }
       function recalcUps() {
         const it=Math.max(0,val("upsLoad")), pf=clamp(val("upsPf",.9),.7,1), eff=clamp(val("upsEff",95),70,100)/100;
         const topo=$("topology").value, n=Math.max(1,Math.round(val("baseN",4))), mins=Math.max(1,val("runtime",10));
-        const dod=clamp(val("dod",.8),.01,1), volts=Math.max(24,val("dcVolt",480));
+        const chemistry=$("dod").value, dod=chemistry==="liion"?.9:.8, volts=Math.max(24,val("dcVolt",480));
+        const tcf=chemistry==="liion"?1:val("batteryTemp",1), duty=$("genDuty").value;
         const crit=it/pf;let installed=crit, layout;
         if(topo==="N+1"){const mod=crit/n;installed=mod*(n+1);layout=`${n+1} × ${fmt0(mod)} kVA`}
         else if(topo==="2N"){installed=crit*2;layout=`2 × ${fmt0(crit)} kVA`}
         else layout=`${n} × ${fmt0(crit/n)} kVA`;
         const reserve=installed-crit, loadPct=installed>0?crit/installed*100:0;
-        const dcKw=it/eff, dcA=dcKw*1000/volts, battKwh=dcKw*mins/60*1.25/dod, ah=battKwh*1000/volts;
+        const dcKw=it/eff, dcA=dcKw*1000/volts, battKwh=dcKw*mins/60*1.25*tcf/dod, ah=battKwh*1000/volts;
         const fac=it*Math.max(1,val("genPue",1.35)), genKw=fac*(1+Math.max(0,val("genMargin"))/100);
         const genKva=genKw/clamp(val("genPf",.8),.7,1), burn=fac*.27, autonomy=burn>0?Math.max(0,val("tank"))/burn:0;
-        chip("upsChip",topo,topo==="N"?"warn":"ok");
-        setText("uTotal",`${fmt0(installed)} kVA`);setText("uModules",`${layout} (${fmt(loadPct,0)}% load)`);
-        setText("uBattery",`${fmt(battKwh)} kWh`);setText("uAh",`${fmt0(ah)} Ah @ ${volts}V`);
-        setText("uGen",`${fmt0(genKva)} kVA`);setText("uGenKw",`${fmt0(genKw)} kW rated`);
-        setText("uHours",`${fmt(autonomy)} hrs`);setText("uBurn",`${fmt0(burn)} L/hr (${fmt0(burn/3.78541)} gal/hr)`);
-        $("upsNote").innerHTML=`<strong>${topo}</strong> redundancy retains <strong>${fmt0(reserve)} kVA</strong> reserve capacity. Validate battery discharge curves and genset step-load ratings with OEMs.`;
+        chip("upsChip",`${topo} · ${duty}`,topo==="N"?"warn":"ok");
+        setAnimated("uTotal",installed,v=>`${fmt0(v)} kVA`);setText("uModules",`${layout} (${fmt(loadPct,0)}% load)`);
+        setAnimated("uBattery",battKwh,v=>`${fmt(v)} kWh`);setText("uAh",`${fmt0(ah)} Ah @ ${volts}V`);
+        setAnimated("uGen",genKva,v=>`${fmt0(v)} kVA`);setText("uGenKw",`${fmt0(genKw)} kW rated`);
+        setAnimated("uHours",autonomy,v=>`${fmt(v)} hrs`);setText("uBurn",`${fmt0(burn)} L/hr (${fmt0(burn/3.78541)} gal/hr)`);
+        drawTopology(topo,n,crit,pf);
+        const dutyText={DCP:"DCP — Data Center Power",ESP:"ESP — Emergency Standby",PRP:"PRP — Prime Power"}[duty];
+        const batteryText=chemistry==="liion"
+          ?"Lithium-ion selected: no lead-acid temperature correction applied; confirm temperature derating with the battery manufacturer."
+          :`Lead-acid temperature correction factor ${tcf.toFixed(2)} and 1.25× aging factor applied for screening only.`;
+        $("upsNote").innerHTML=`<strong>${dutyText}</strong> is a duty-class label, not a generator derating calculation. ${batteryText} Confirm the battery duty cycle and genset rating with OEM data.`;
         setRows("upsRows",[
           ["Critical IT Load",fmt0(it),"kW"],["Critical Apparent Load",fmt0(crit),"kVA"],["UPS Module Layout",layout,topo],
           ["Installed UPS Capacity",fmt0(installed),"kVA"],["Normal Utilization",fmt(loadPct),"%"],["Battery DC Load",fmt0(dcKw),"kW"],
-          ["Battery Discharge Current",fmt0(dcA),"A DC"],["Battery Bank Energy (1.25× aging)",fmt(battKwh),"kWh"],
+          ["Battery Discharge Current",fmt0(dcA),"A DC"],["Temperature Correction / Aging",`${tcf.toFixed(2)}× / 1.25×`,"factor"],["Battery Bank Energy",fmt(battKwh),"kWh"],
           ["Battery Amp-Hours",fmt0(ah),"Ah"],["Recommended Generator",`${fmt0(genKva)} (${fmt0(genKw)} kW)`,"kVA"],
-          ["Est. Diesel Consumption",`${fmt0(burn)} (${fmt0(burn/3.78541)} gal)`,"L/hr"],["Tank Autonomy",fmt(autonomy),"hrs"]
+          ["Generator Duty Class",duty,"ISO 8528-1"],["Est. Diesel Consumption",`${fmt0(burn)} (${fmt0(burn/3.78541)} gal)`,"L/hr"],["Tank Autonomy",fmt(autonomy),"hrs"]
         ],labels.ups);
       }
+      function drawTopology(topo,n,criticalKva,pf) {
+        const svg=$("topologySvg"), muted="var(--border-strong)", text="var(--text)", accent="var(--accent)", surface="var(--subtle)";
+        let markup="";
+        if(topo==="2N"){
+          setText("topologyCaption","Two independent paths; each path rated for full critical load");
+          markup=`<rect x="200" y="10" width="160" height="24" rx="5" fill="${surface}" stroke="${muted}"/><text x="280" y="26" text-anchor="middle" font-size="11" fill="${text}">Utility / Generator</text>
+            <path d="M240 34V50H140V62M320 34V50H420V62" fill="none" stroke="${muted}"/>
+            <rect x="50" y="62" width="180" height="42" rx="6" fill="var(--accent-soft)" stroke="${accent}"/><text x="140" y="80" text-anchor="middle" font-size="11" fill="${text}">Path A — UPS</text><text x="140" y="95" text-anchor="middle" font-size="10" fill="${text}">${fmt0(criticalKva)} kVA</text>
+            <rect x="330" y="62" width="180" height="42" rx="6" fill="var(--accent-soft)" stroke="${accent}" stroke-dasharray="5 3"/><text x="420" y="80" text-anchor="middle" font-size="11" fill="${text}">Path B — UPS</text><text x="420" y="95" text-anchor="middle" font-size="10" fill="${text}">${fmt0(criticalKva)} kVA</text>
+            <path d="M140 104V120H240V126M420 104V120H320V126" fill="none" stroke="${accent}"/><rect x="170" y="126" width="220" height="24" rx="5" fill="${surface}" stroke="${muted}"/><text x="280" y="142" text-anchor="middle" font-size="11" fill="${text}">Dual-Corded Critical IT Bus</text>`;
+        }else{
+          const plusOne=topo==="N+1", total=plusOne?n+1:n, shown=Math.min(total,6), gap=10, width=Math.min(110,(500-gap*(shown-1))/shown), start=(560-(shown*width+(shown-1)*gap))/2, moduleKva=criticalKva/n;
+          setText("topologyCaption",plusOne?"Parallel redundant bus (+1 module)":"Single-path bus (no module redundancy)");
+          markup=`<rect x="190" y="8" width="180" height="24" rx="5" fill="${surface}" stroke="${muted}"/><text x="280" y="24" text-anchor="middle" font-size="11" fill="${text}">Utility / Generator</text>
+            <line x1="280" y1="32" x2="280" y2="48" stroke="${muted}"/><line x1="${start+width/2}" y1="48" x2="${start+(shown-1)*(width+gap)+width/2}" y2="48" stroke="${muted}"/>
+            <line x1="${start+width/2}" y1="110" x2="${start+(shown-1)*(width+gap)+width/2}" y2="110" stroke="${accent}"/><line x1="280" y1="110" x2="280" y2="122" stroke="${accent}"/>
+            <rect x="175" y="122" width="210" height="26" rx="5" fill="${surface}" stroke="${muted}"/><text x="280" y="139" text-anchor="middle" font-size="11" fill="${text}">Critical IT Bus (${fmt0(criticalKva)} kVA)</text>`;
+          for(let i=0;i<shown;i++){
+            const x=start+i*(width+gap), spare=plusOne&&i===shown-1, label=spare?"+1":(total>shown&&i===shown-1?`+${total-shown+1}`:`M${i+1}`);
+            markup+=`<line x1="${x+width/2}" y1="48" x2="${x+width/2}" y2="60" stroke="${muted}"/><rect x="${x}" y="60" width="${width}" height="40" rx="5" fill="${spare?"var(--accent-soft)":surface}" stroke="${spare?accent:muted}" ${spare?'stroke-dasharray="4 3"':""}/><text x="${x+width/2}" y="77" text-anchor="middle" font-size="10.5" fill="${text}">${label}</text><text x="${x+width/2}" y="91" text-anchor="middle" font-size="9" fill="${text}">${fmt0(moduleKva)} kVA</text><line x1="${x+width/2}" y1="100" x2="${x+width/2}" y2="110" stroke="${accent}"/>`;
+          }
+        }
+        svg.innerHTML=markup;
+      }
       const calculators={power:recalcPower,cooling:recalcCooling,"ai-rack":recalcAi,ups:recalcUps};
-      function recalc(){calculators[active]()}
+      function recalc(){if(calculators[active])calculators[active]()}
+      function syncFromPower(){
+        if(!config.sync)return;
+        const raw=Math.max(0,val("itLoad")), load=$("pUnit").value==="MW"?raw*1000:raw, pue=Math.max(1,val("pue",1));
+        $("coolLoad").value=load;$("upsLoad").value=load;$("aiPue").value=pue.toFixed(2);$("genPue").value=pue.toFixed(2);
+      }
       function switchTab(tab,changeHash=true){
         if(!labels[tab])tab="power";active=tab;setText("crumb",labels[tab]);
         document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
@@ -381,10 +575,13 @@
       }
       document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
       window.addEventListener("hashchange",()=>switchTab(location.hash.slice(1),false));
-      document.querySelectorAll("input,select").forEach(el=>{el.addEventListener("input",recalc);el.addEventListener("change",recalc)});
+      document.querySelectorAll("input,select").forEach(el=>{
+        el.addEventListener("input",()=>{if(["itLoad","pUnit","pue"].includes(el.id))syncFromPower();recalc()});
+        el.addEventListener("change",()=>{if(["itLoad","pUnit","pue"].includes(el.id))syncFromPower();recalc()});
+      });
       document.querySelectorAll("[data-pue]").forEach(b=>b.addEventListener("click",()=>{
         b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
-        $("pue").value=b.dataset.pue;recalcPower();
+        $("pue").value=b.dataset.pue;syncFromPower();recalcPower();
       }));
       document.querySelectorAll("[data-liquid]").forEach(b=>b.addEventListener("click",()=>{
         b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
@@ -402,12 +599,50 @@
         const dark=document.documentElement.classList.toggle("dark");
         try{localStorage.setItem("boardui:theme",dark?"dark":"light")}catch{}
       });
+      function openConfig(){$("configOverlay").classList.add("open");$("configOverlay").setAttribute("aria-hidden","false");$("closeConfig").focus()}
+      function closeConfig(){$("configOverlay").classList.remove("open");$("configOverlay").setAttribute("aria-hidden","true");$("configure").focus()}
+      $("configure").addEventListener("click",openConfig);
+      $("closeConfig").addEventListener("click",closeConfig);
+      $("doneConfig").addEventListener("click",closeConfig);
+      $("configOverlay").addEventListener("click",e=>{if(e.target===$("configOverlay"))closeConfig()});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("configOverlay").classList.contains("open"))closeConfig()});
+      document.querySelectorAll("[data-accent-choice]").forEach(b=>b.addEventListener("click",()=>{
+        config.accent=b.dataset.accentChoice;saveConfig();applyConfig();
+      }));
+      document.querySelectorAll("[data-units]").forEach(b=>b.addEventListener("click",()=>{
+        const next=b.dataset.units;if(next===config.units)return;
+        const toImperial=next==="imperial";
+        const elevation=val("elevation"),area=val("sqftRack",2.8),delta=val("airDt",10);
+        $("elevation").value=Math.round(toImperial?elevation*3.28084:elevation/3.28084);
+        $("sqftRack").value=(toImperial?area*10.7639:area/10.7639).toFixed(1);
+        $("airDt").value=fmt(toImperial&&$("airUnit").value==="C"?delta*1.8:!toImperial&&$("airUnit").value==="F"?delta/1.8:delta,1).replaceAll(",","");
+        $("airUnit").value=toImperial?"F":"C";config.units=next;saveConfig();applyConfig();recalc();
+      }));
+      $("defaultCurrency").addEventListener("change",()=>{
+        config.currency=$("defaultCurrency").value;saveConfig();applyConfig();recalcPower();
+      });
+      $("currency").addEventListener("change",()=>{
+        config.currency=$("currency").value;$("defaultCurrency").value=config.currency;saveConfig();
+      });
+      $("syncLoad").addEventListener("change",()=>{config.sync=$("syncLoad").checked;saveConfig();if(config.sync)syncFromPower()});
+      $("reducedMotion").addEventListener("change",()=>{
+        config.reducedMotion=$("reducedMotion").checked;saveConfig();applyConfig();
+      });
+      $("resetConfig").addEventListener("click",()=>{
+        config={...defaults};saveConfig();
+        $("elevation").value=0;$("airDt").value=10;$("airUnit").value="C";$("sqftRack").value=2.8;
+        $("itLoad").value=1000;$("pUnit").value="kW";$("pue").value=1.35;$("currency").value="USD";
+        $("coolLoad").value=1000;$("upsLoad").value=1000;$("genPue").value=1.35;$("aiPue").value=1.2;
+        applyConfig();recalc();notify("Configuration defaults restored");
+      });
       $("copy").addEventListener("click",async()=>{
+        if(active==="standards"){notify("Select a calculator to copy its results");return}
         recalc();
         try{await navigator.clipboard.writeText([latest.title,...latest.rows.map(([k,v])=>`${k}: ${v}`)].join("\n"));notify("Copied summary")}
         catch{notify("Copy unavailable — use Export CSV")}
       });
       $("csv").addEventListener("click",()=>{
+        if(active==="standards"){notify("Select a calculator to export its results");return}
         recalc();const quote=x=>`"${String(x).replaceAll('"','""')}"`;
         const csv=[["Metric","Value"],...latest.rows].map(row=>row.map(quote).join(",")).join("\r\n");
         const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
